@@ -45,6 +45,25 @@ enum Format {
         return String(format: "%d:%02d", minutes, secs)
     }
 
+    /// "Mo., 14. Dez. 2026"
+    static func date(_ date: Date, timeZone: TimeZone = .current) -> String {
+        let formatter = DateFormatter()
+        formatter.locale = locale
+        formatter.timeZone = timeZone
+        formatter.setLocalizedDateFormatFromTemplate("EEEdMMMyyyy")
+        return formatter.string(from: date)
+    }
+
+    /// "12 %"
+    static func percent(_ fraction: Double) -> String {
+        "\(Int((fraction * 100).rounded())) %"
+    }
+
+    /// "1 Tag", "3 Tage"
+    static func days(_ count: Int) -> String {
+        count == 1 ? "1 Tag" : "\(count) Tage"
+    }
+
     /// "17:42"
     static func clock(_ date: Date, timeZone: TimeZone = .current) -> String {
         let formatter = DateFormatter()

@@ -41,20 +41,47 @@ struct RootView: View {
         order: .reverse
     ) private var activeTrips: [Trip]
 
+    @Environment(\.modelContext) private var modelContext
+    @State private var tab: AppTab = .drive
+
+    enum AppTab: Hashable {
+        case drive
+        case map
+        case stats
+    }
+
     var body: some View {
         @Bindable var bindable = coordinator
         Group {
             if let trip = activeTrips.first {
+                // Während der Fahrt gibt es nur die Fahrt, keine Tabs.
                 DriveView(trip: trip)
                     .id(trip.id)
             } else {
-                PlannerView()
+                TabView(selection: $tab) {
+                    PlannerView()
+                        .tabItem { Label("Fahren", systemImage: "car.fill") }
+                        .tag(AppTab.drive)
+                    OverviewMapView()
+                        .tabItem { Label("Karte", systemImage: "map.fill") }
+                        .tag(AppTab.map)
+                    StatsView()
+                        .tabItem { Label("Statistik", systemImage: "chart.bar.fill") }
+                        .tag(AppTab.stats)
+                }
             }
         }
         .sheet(item: $bindable.finished) { result in
             TripResultView(result: result) {
                 coordinator.finished = nil
             }
+        }
+        .task {
+            #if DEBUG
+            if LaunchOptions.seedDemoTrips {
+                await DemoData.seedIfEmpty(into: modelContext)
+            }
+            #endif
         }
     }
 }
@@ -64,6 +91,8 @@ enum LaunchOptions {
     static var isUITesting: Bool { flag("-uiTesting") }
     /// Setzt Berlin → Hamburg vor, damit UI-Tests die Routenvorschau prüfen können.
     static var demoRoute: Bool { flag("-demoRoute") }
+    /// Legt Beispielfahrten mit echten, per MKDirections berechneten Routen an (für Karte und Statistik).
+    static var seedDemoTrips: Bool { flag("-seedDemoTrips") }
 
     /// `-timeScale 900`: beschleunigt Fahrten in UI-Tests.
     static var timeScaleOverride: Double? {

@@ -80,6 +80,14 @@ final class Trip {
     }
 
     var record: TripRecord {
-        TripRecord(status: status, startedAt: startedAt, endedAt: endedAt, start: start, destination: destination)
+        TripRecord(
+            status: status,
+            startedAt: startedAt,
+            endedAt: endedAt,
+            start: start,
+            destination: destination,
+            plannedDuration: plannedDuration,
+            distance: distance
+        )
     }
 }

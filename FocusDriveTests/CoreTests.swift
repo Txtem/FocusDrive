@@ -60,6 +60,14 @@ final class FormatTests: XCTestCase {
         XCTAssertEqual(Format.countdown(3_725), "1:02:05")
     }
 
+    func testPercentDaysAndDate() {
+        XCTAssertEqual(Format.percent(1.0 / 7.0), "14 %")
+        XCTAssertEqual(Format.days(1), "1 Tag")
+        XCTAssertEqual(Format.days(3), "3 Tage")
+        let date = Date(timeIntervalSince1970: 1_797_206_400) // 14.12.2026, 00:00 UTC
+        XCTAssertEqual(Format.date(date, timeZone: TimeZone(identifier: "UTC")!), "Mo., 14. Dez. 2026")
+    }
+
     func testClock() {
         let date = Date(timeIntervalSince1970: 17 * 3_600 + 42 * 60)
         XCTAssertEqual(Format.clock(date, timeZone: TimeZone(identifier: "UTC")!), "17:42")

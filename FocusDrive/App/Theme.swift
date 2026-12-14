@@ -26,6 +26,13 @@ extension View {
     func panelStyle() -> some View {
         modifier(PanelBackground())
     }
+
+    /// Karte in Listen und der Statistik.
+    func cardStyle() -> some View {
+        padding(16)
+            .background(Color.white.opacity(0.06), in: RoundedRectangle(cornerRadius: 20, style: .continuous))
+            .overlay(RoundedRectangle(cornerRadius: 20, style: .continuous).strokeBorder(Theme.panelStroke))
+    }
 }
 
 /// Höhe des schwebenden Panels, damit die Karte darunter Platz freihält.

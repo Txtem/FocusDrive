@@ -13,6 +13,10 @@ struct TripRecord: Equatable {
     var endedAt: Date?
     var start: Place
     var destination: Place
+    /// Erwartete Fahrzeit = Fokuszeit.
+    var plannedDuration: TimeInterval = 0
+    /// Strecke in Metern.
+    var distance: Double = 0
 }
 
 /// Wo bin ich gerade, und darf ich den Start noch frei wählen?
