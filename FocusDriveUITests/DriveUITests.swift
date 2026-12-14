@@ -71,8 +71,8 @@ final class DriveUITests: XCTestCase {
     }
 
     private func startDemoTrip(_ app: XCUIApplication) {
+        XCTAssertTrue(app.waitForRoutePreview(), "Routenvorschau nicht erschienen")
         let startButton = app.buttons["startTripButton"]
-        XCTAssertTrue(startButton.waitForExistence(timeout: 40), "Routenvorschau nicht erschienen")
         startButton.tap()
     }
 

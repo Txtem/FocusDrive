@@ -39,8 +39,7 @@ final class PlannerUITests: XCTestCase {
         // Langer Druck oben rechts auf die Karte setzt das Ziel.
         app.coordinate(withNormalizedOffset: CGVector(dx: 0.8, dy: 0.22)).press(forDuration: 1.2)
         let distance = app.staticTexts["routeDistance"]
-        let error = app.descendants(matching: .any)["routeError"]
-        _ = distance.waitForExistence(timeout: 30) || error.exists
+        _ = app.waitForRoutePreview()
         pause(3)
         snapshot("04-ziel-per-langem-druck", app)
         XCTAssertTrue(distance.exists, "Nach langem Druck wurde keine Route angezeigt")
@@ -52,7 +51,7 @@ final class PlannerUITests: XCTestCase {
         app.launch()
 
         let distance = app.staticTexts["routeDistance"]
-        guard distance.waitForExistence(timeout: 40) else {
+        guard app.waitForRoutePreview() else {
             snapshot("05-vorschau-fehler", app)
             XCTFail("Routenvorschau nicht erschienen")
             return
