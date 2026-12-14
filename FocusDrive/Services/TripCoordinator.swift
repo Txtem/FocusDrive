@@ -109,7 +109,9 @@ final class TripCoordinator {
             start: trip.startName,
             destination: trip.destinationName,
             distance: trip.distance,
-            focusTime: max(0, date.timeIntervalSince(trip.startedAt)) * max(trip.timeScale, 1),
+            focusTime: status == .arrived
+                ? trip.plannedDuration
+                : max(0, date.timeIntervalSince(trip.startedAt)) * max(trip.timeScale, 1),
             task: trip.task
         )
     }

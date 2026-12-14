@@ -22,6 +22,8 @@ struct DriveView: View {
     init(trip: Trip) {
         self.trip = trip
         _geometry = State(initialValue: RouteGeometry(trip.routeCoordinates))
+        // Im Zeitraffer weiter herauszoomen, damit die Karte beim schnellen Fahren nachladen kann.
+        _followDistance = State(initialValue: 2_500 * max(1, trip.timeScale).squareRoot())
     }
 
     private var clock: TripClock { trip.clock }
@@ -117,6 +119,7 @@ struct DriveView: View {
             Text(Format.countdown(clock.remainingTime(at: now)))
                 .font(.system(size: 56, weight: .bold, design: .rounded).monospacedDigit())
                 .contentTransition(.numericText(countsDown: true))
+                .transaction { $0.animation = .snappy(duration: 0.3) }
                 .frame(maxWidth: .infinity)
                 .accessibilityIdentifier("remainingTime")
 
@@ -130,6 +133,8 @@ struct DriveView: View {
                 Divider().frame(height: 36)
                 StatColumn(value: "\(Int((progress * 100).rounded(.down))) %", title: "Geschafft", id: "progressPercent")
             }
+            // Zahlen springen ohne Überblendung, sonst verschwimmen sie bei der Sekunden-Animation.
+            .transaction { $0.animation = nil }
 
             Button(role: .destructive) {
                 confirmAbort = true
