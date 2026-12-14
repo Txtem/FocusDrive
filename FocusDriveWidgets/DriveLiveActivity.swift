@@ -7,6 +7,7 @@ struct DriveLiveActivity: Widget {
     var body: some WidgetConfiguration {
         ActivityConfiguration(for: DriveActivityAttributes.self) { context in
             LockScreenView(attributes: context.attributes, display: display(context))
+                .german()
                 .activityBackgroundTint(Color(red: 0.05, green: 0.09, blue: 0.10).opacity(0.92))
                 .activitySystemActionForegroundColor(Palette.route)
         } dynamicIsland: { context in
@@ -14,20 +15,23 @@ struct DriveLiveActivity: Widget {
             let display = display(context)
             return DynamicIsland {
                 DynamicIslandExpandedRegion(.leading) {
-                    ExpandedTime(title: "Noch", alignment: .leading) {
-                        RemainingTime(attributes: attributes, display: display)
-                    }
-                    .padding(.leading, 6)
+                    Image(systemName: display.symbol)
+                        .font(.title2)
+                        .foregroundStyle(display.tint)
+                        .padding(.leading, 8)
+                        .padding(.top, 4)
                 }
                 DynamicIslandExpandedRegion(.trailing) {
-                    ExpandedTime(title: "Ankunft", alignment: .trailing) {
-                        Text(attributes.arrival, style: .time)
-                    }
-                    .padding(.trailing, 6)
+                    RemainingTime(attributes: attributes, display: display)
+                        .font(.title2.weight(.semibold))
+                        .frame(maxWidth: 110, alignment: .trailing)
+                        .padding(.trailing, 8)
+                        .german()
                 }
                 DynamicIslandExpandedRegion(.center) {
                     RouteTitle(attributes: attributes)
                         .font(.headline)
+                        .padding(.top, 6)
                 }
                 DynamicIslandExpandedRegion(.bottom) {
                     VStack(alignment: .leading, spacing: 8) {
@@ -35,13 +39,15 @@ struct DriveLiveActivity: Widget {
                         StatusLine(attributes: attributes, display: display)
                             .font(.subheadline)
                     }
-                    .padding(.horizontal, 6)
-                    .padding(.top, 4)
+                    .padding(.horizontal, 8)
+                    .padding(.top, 6)
+                    .german()
                 }
             } compactLeading: {
                 CompactIcon(display: display)
             } compactTrailing: {
                 CompactTrailing(attributes: attributes, display: display)
+                    .german()
             } minimal: {
                 MinimalView(attributes: attributes, display: display)
             }
@@ -186,21 +192,10 @@ private struct StatusLine: View {
     }
 }
 
-private struct ExpandedTime<Content: View>: View {
-    let title: String
-    let alignment: HorizontalAlignment
-    @ViewBuilder let content: Content
-
-    var body: some View {
-        VStack(alignment: alignment, spacing: 2) {
-            Text(title)
-                .font(.caption)
-                .foregroundStyle(.secondary)
-            content
-                .font(.title3.weight(.semibold))
-                .monospacedDigit()
-                .lineLimit(1)
-        }
+private extension View {
+    /// Uhrzeiten wie in der App auf Deutsch ("01:53"), unabhängig von der Systemsprache.
+    func german() -> some View {
+        environment(\.locale, Format.locale)
     }
 }
 

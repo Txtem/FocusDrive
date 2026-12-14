@@ -36,16 +36,24 @@ final class LiveActivityUITests: XCTestCase {
     func testDynamicIslandWarnsWhenLeavingTheApp() {
         let app = launchAndStartTrip()
 
+        let leftAt = Date()
         XCUIDevice.shared.press(.home)
         pause(3)
-        snapshot("31-dynamic-island-warnung")
+        snapshot("31-dynamic-island")
 
-        // Lange drücken klappt die Dynamic Island auf.
+        // Lange drücken klappt die Dynamic Island auf, die Home-Taste klappt sie wieder zu.
         springboard.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.025)).press(forDuration: 1.2)
         pause(1.5)
         snapshot("32-dynamic-island-gross")
+        XCUIDevice.shared.press(.home)
+
+        // Im Simulator wirkt der Home-Druck wie Sperren: Die Warnung kommt nach 12 Sekunden.
+        let warnAt = leftAt.addingTimeInterval(15)
+        if Date() < warnAt { RunLoop.current.run(until: warnAt) }
+        snapshot("34-dynamic-island-warnung")
 
         // Innerhalb von 30 Sekunden zurück: Die Fahrt läuft weiter.
+        XCTAssertLessThan(Date().timeIntervalSince(leftAt), 25, "Test war zu langsam, Abbruch droht")
         app.activate()
         XCTAssertTrue(app.staticTexts["remainingTime"].waitForExistence(timeout: 20), "Fahrt läuft nach Rückkehr nicht weiter")
         XCTAssertFalse(app.staticTexts["resultTitle"].exists, "Fahrt darf bei Rückkehr in 30 s nicht abbrechen")
