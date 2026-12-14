@@ -193,7 +193,7 @@ struct FocusChartCard: View {
     private var axisFormat: Date.FormatStyle {
         switch period {
         case .day, .week:
-            return .dateTime.day().month(.abbreviated).locale(Format.locale)
+            return .dateTime.day().month(.twoDigits).locale(Format.locale)
         case .month:
             return .dateTime.month(.abbreviated).locale(Format.locale)
         }

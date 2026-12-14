@@ -65,7 +65,7 @@ final class FormatTests: XCTestCase {
         XCTAssertEqual(Format.days(1), "1 Tag")
         XCTAssertEqual(Format.days(3), "3 Tage")
         let date = Date(timeIntervalSince1970: 1_797_206_400) // 14.12.2026, 00:00 UTC
-        XCTAssertEqual(Format.date(date, timeZone: TimeZone(identifier: "UTC")!), "Mo., 14. Dez. 2026")
+        XCTAssertEqual(Format.date(date, timeZone: TimeZone(identifier: "UTC")!), "Mo. 14. Dez. 2026")
     }
 
     func testClock() {
