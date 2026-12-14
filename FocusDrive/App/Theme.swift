@@ -2,10 +2,10 @@ import SwiftUI
 
 enum Theme {
     /// Bernstein: Route, Ziel, Hauptaktionen.
-    static let route = Color(red: 1.0, green: 0.69, blue: 0.125)
+    static let route = Palette.route
     /// Mintgrün: Start und aktueller Standort.
-    static let start = Color(red: 0.30, green: 0.85, blue: 0.62)
-    static let warning = Color(red: 1.0, green: 0.45, blue: 0.35)
+    static let start = Palette.start
+    static let warning = Palette.warning
     static let panelStroke = Color.white.opacity(0.08)
 }
 

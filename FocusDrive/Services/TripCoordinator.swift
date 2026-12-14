@@ -36,6 +36,7 @@ final class TripCoordinator {
         self.context = context
         observeLifecycle()
         refresh()
+        LiveActivities.sync(activeTrip: activeTrip())
     }
 
     // MARK: - Fahrt
@@ -62,6 +63,7 @@ final class TripCoordinator {
         )
         context.insert(trip)
         save()
+        LiveActivities.start(for: trip)
 
         let id = trip.id
         let name = destination.name
@@ -102,6 +104,11 @@ final class TripCoordinator {
         if status == .aborted {
             Notifications.cancelArrival(tripID: trip.id)
         }
+        LiveActivities.end(
+            tripID: trip.id,
+            arrived: status == .arrived,
+            appIsActive: UIApplication.shared.applicationState == .active
+        )
         endBackgroundTask()
         finished = FinishedTrip(
             id: trip.id,
@@ -166,6 +173,24 @@ final class TripCoordinator {
         let abortAfter: TimeInterval? = abortAt < trip.clock.plannedArrival ? TripResolver.grace : nil
         Notifications.scheduleAway(warningAfter: warningAfter, abortAfter: abortAfter, start: trip.startName)
         beginBackgroundTask()
+        if abortAfter != nil {
+            showAwayInLiveActivity(trip: trip, leftAt: now, abortAt: abortAt, after: warningAfter)
+        }
+    }
+
+    /// Wie die Mitteilung erscheint die Warnung erst nach `delay`: Sieht es nach Sperren aus, wartet sie
+    /// auf die Bestätigung durch iOS. Die Hintergrund-Aufgabe hält die App so lange wach.
+    private func showAwayInLiveActivity(trip: Trip, leftAt: Date, abortAt: Date, after delay: TimeInterval) {
+        let tripID = trip.id
+        Task { [weak self] in
+            try? await Task.sleep(for: .seconds(delay))
+            guard let self,
+                  let current = self.activeTrip(),
+                  current.id == tripID,
+                  current.leftAppAt == leftAt,
+                  !current.leftByLocking else { return }
+            LiveActivities.showAway(tripID: tripID, abortAt: abortAt)
+        }
     }
 
     /// iOS meldet: geschützte Daten werden gesperrt (nur mit Gerätecode, ca. 10 s nach dem Sperren).
@@ -177,6 +202,7 @@ final class TripCoordinator {
         trip.leftByLocking = true
         save()
         Notifications.cancelAway()
+        LiveActivities.showDriving(tripID: trip.id)
         endBackgroundTask()
     }
 
@@ -186,6 +212,7 @@ final class TripCoordinator {
             trip.leftAppAt = nil
             trip.leftByLocking = false
             save()
+            LiveActivities.showDriving(tripID: trip.id)
         }
         Notifications.cancelAway()
         endBackgroundTask()
@@ -198,6 +225,7 @@ final class TripCoordinator {
         trip.leftAppAt = .now
         trip.leftByLocking = false
         save()
+        LiveActivities.showAway(tripID: trip.id, abortAt: trip.leftAppAt?.addingTimeInterval(TripResolver.grace))
     }
 
     private func beginBackgroundTask() {

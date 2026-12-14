@@ -28,8 +28,21 @@ open FocusDrive.xcodeproj
 | `FocusDrive/Models` | SwiftData-Modelle |
 | `FocusDrive/Services` | Routing, Ortssuche, MapKit-Hilfen |
 | `FocusDrive/Features` | Bildschirme |
+| `FocusDriveWidgets` | Widget-Extension mit der Live Activity |
+| `Shared` | Code, den App und Widget gemeinsam nutzen |
 | `FocusDriveTests` | Unit-Tests |
 | `FocusDriveUITests` | UI-Tests mit Screenshots |
+| `Tools/make_icon.ps1` | Erzeugt das App-Icon (PowerShell, System.Drawing) |
+
+## Live Activity
+
+Während einer Fahrt zeigen Sperrbildschirm und Dynamic Island Strecke, Restzeit, Fortschritt und Ankunftszeit.
+
+- Kein Push und keine App Group: Countdown und Fortschrittsbalken sind Timer-Views, die das System selbst weiterzeichnet.
+- Restzeit und Fortschritt hängen nur von Start- und Ankunftszeit ab, deshalb stimmen sie auch, wenn die App schläft.
+- Endet die Fahrt, während die App eingefroren ist, sorgt ein Ablaufdatum (`staleDate`) dafür, dass das Widget das Ergebnis anzeigt: bei der Ankunft „Angekommen“, nach einem App-Wechsel zum Abbruchzeitpunkt „Abgebrochen“.
+- Beim nächsten Öffnen der App wird die Activity sauber beendet.
+- Hast du die App verlassen, zeigt die Live Activity eine Warnung mit Countdown bis zum Abbruch.
 
 ## Sperren oder App-Wechsel
 

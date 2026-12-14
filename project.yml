@@ -21,6 +21,9 @@ targets:
     platform: iOS
     sources:
       - path: FocusDrive
+      - path: Shared
+    dependencies:
+      - target: FocusDriveWidgets
     settings:
       base:
         PRODUCT_NAME: FocusDrive
@@ -32,6 +35,26 @@ targets:
         ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME: AccentColor
         TARGETED_DEVICE_FAMILY: "1"
         ENABLE_PREVIEWS: YES
+
+  # Live Activity (Sperrbildschirm, Dynamic Island). Braucht keine bezahlte Capability und keine App Group.
+  FocusDriveWidgets:
+    type: app-extension
+    platform: iOS
+    sources:
+      - path: FocusDriveWidgets
+      - path: Shared
+      - path: FocusDrive/Core/Format.swift
+    dependencies:
+      - sdk: WidgetKit.framework
+      - sdk: SwiftUI.framework
+    settings:
+      base:
+        PRODUCT_NAME: FocusDriveWidgets
+        PRODUCT_BUNDLE_IDENTIFIER: de.focusdrive.app.widgets
+        INFOPLIST_FILE: Config/Widgets-Info.plist
+        GENERATE_INFOPLIST_FILE: NO
+        TARGETED_DEVICE_FAMILY: "1"
+        SKIP_INSTALL: YES
 
   FocusDriveTests:
     type: bundle.unit-test

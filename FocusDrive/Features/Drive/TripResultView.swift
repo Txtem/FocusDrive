@@ -5,6 +5,8 @@ struct TripResultView: View {
     let result: FinishedTrip
     let onDone: () -> Void
 
+    @State private var appeared = false
+
     private var arrived: Bool { result.kind == .arrived }
 
     private var title: String {
@@ -66,5 +68,7 @@ struct TripResultView: View {
         .padding(24)
         .presentationDetents([.fraction(0.62), .large])
         .presentationDragIndicator(.visible)
+        .sensoryFeedback(arrived ? .success : .warning, trigger: appeared)
+        .onAppear { appeared = true }
     }
 }
