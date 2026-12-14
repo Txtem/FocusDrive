@@ -6,6 +6,10 @@ Fokus-Timer als Autofahrt: Start und Ziel wählen, die echte Fahrzeit der Straß
 - Komplett lokal, kein Account, kein Backend
 - Routen nur über `MKDirections` (Auto), nie Luftlinie
 
+## Aufs iPhone
+
+Ohne Mac, mit kostenloser Apple-ID: siehe [ANLEITUNG-IPHONE.md](ANLEITUNG-IPHONE.md). Die CI baut dafür unsignierte IPAs (Artefakt `FocusDrive-ipa`), die Sideloadly auf dem PC signiert.
+
 ## Projekt erzeugen
 
 Das Xcode-Projekt wird mit [XcodeGen](https://github.com/yonaskolb/XcodeGen) aus `project.yml` erzeugt und ist nicht eingecheckt.

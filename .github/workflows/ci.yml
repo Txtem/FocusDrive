@@ -70,3 +70,53 @@ jobs:
             build/screenshots
           if-no-files-found: ignore
           retention-days: 14
+
+  # Unsignierte IPAs fürs iPhone. Signiert wird erst auf deinem PC mit Sideloadly und deiner Apple-ID.
+  ipa:
+    name: IPA für Sideloadly
+    runs-on: macos-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Werkzeuge
+        run: brew install xcodegen
+
+      - name: Xcode-Projekt erzeugen
+        run: xcodegen generate
+
+      - name: Unsignierte IPAs bauen
+        run: |
+          set -euo pipefail
+          mkdir -p build
+          for config in Release Debug; do
+            echo "::group::$config"
+            if ! xcodebuild build \
+                -project FocusDrive.xcodeproj \
+                -scheme FocusDrive \
+                -configuration "$config" \
+                -destination "generic/platform=iOS" \
+                -derivedDataPath build/dd \
+                CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" \
+                > "build/ipa-$config.log" 2>&1; then
+              tail -80 "build/ipa-$config.log"
+              exit 1
+            fi
+            app="build/dd/Build/Products/$config-iphoneos/FocusDrive.app"
+            # Die Live Activity steckt als Widget-Extension in der App.
+            test -d "$app/PlugIns/FocusDriveWidgets.appex"
+            rm -rf build/Payload
+            mkdir -p build/Payload
+            cp -R "$app" build/Payload/
+            if [ "$config" = Release ]; then name=FocusDrive; else name=FocusDrive-Debug-Zeitraffer; fi
+            (cd build && zip -qry "$name.ipa" Payload)
+            echo "::endgroup::"
+          done
+          ls -la build/*.ipa
+
+      - name: IPAs hochladen
+        uses: actions/upload-artifact@v4
+        with:
+          name: FocusDrive-ipa
+          path: build/*.ipa
+          retention-days: 30
