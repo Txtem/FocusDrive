@@ -8,6 +8,7 @@ struct PlannerView: View {
     @State private var camera: MapCameraPosition = .region(MapGeometry.defaultRegion)
     @State private var searchTarget: PlaceTarget?
     @State private var pinDropCount = 0
+    @State private var panelHeight: CGFloat = 0
 
     private var records: [TripRecord] { trips.map(\.record) }
     private var canChooseStart: Bool { LocationRule.isStartSelectable(trips: records) }
@@ -28,6 +29,36 @@ struct PlannerView: View {
     }
 
     var body: some View {
+        ZStack(alignment: .bottom) {
+            map
+                // Die Karte hält Platz für das Panel frei, ignoriert aber die Tastatur,
+                // damit der Ausschnitt beim Tippen nicht springt.
+                .safeAreaPadding(.bottom, panelHeight)
+                .ignoresSafeArea(.keyboard)
+            panel
+                .background {
+                    GeometryReader { geometry in
+                        Color.clear.preference(key: PanelHeightKey.self, value: geometry.size.height)
+                    }
+                }
+        }
+        .onPreferenceChange(PanelHeightKey.self) { panelHeight = $0 }
+        .sensoryFeedback(.impact(weight: .medium), trigger: pinDropCount)
+        .sheet(item: $searchTarget) { target in
+            SearchSheet(target: target, near: start?.coordinate) { place in
+                select(place, for: target)
+            }
+        }
+        .task(id: routeKey) {
+            await model.loadRoute(from: start, to: model.destination)
+        }
+        .onChange(of: frameKey, initial: true) {
+            frameContent()
+        }
+        .onAppear(perform: applyDemoIfNeeded)
+    }
+
+    private var map: some View {
         MapReader { proxy in
             Map(position: $camera) {
                 if !model.routeLine.isEmpty {
@@ -43,27 +74,13 @@ struct PlannerView: View {
                         .tint(Theme.route)
                 }
             }
-            .mapStyle(.standard(elevation: .realistic, pointsOfInterest: .excludingAll))
+            .mapStyle(.standard(elevation: .flat, emphasis: .muted, pointsOfInterest: .excludingAll))
             .mapControls {
                 MapCompass()
                 MapScaleView()
             }
             .simultaneousGesture(pinDropGesture(proxy: proxy))
         }
-        .safeAreaInset(edge: .bottom) { panel }
-        .sensoryFeedback(.impact(weight: .medium), trigger: pinDropCount)
-        .sheet(item: $searchTarget) { target in
-            SearchSheet(target: target, near: start?.coordinate) { place in
-                select(place, for: target)
-            }
-        }
-        .task(id: routeKey) {
-            await model.loadRoute(from: start, to: model.destination)
-        }
-        .onChange(of: frameKey, initial: true) {
-            frameContent()
-        }
-        .onAppear(perform: applyDemoIfNeeded)
     }
 
     // MARK: - Panel
@@ -252,6 +269,13 @@ struct PlannerView: View {
         guard LaunchOptions.demoRoute, model.destination == nil else { return }
         model.chosenStart = Place(name: "Berlin", latitude: 52.5251, longitude: 13.3694)
         model.destination = Place(name: "Hamburg", latitude: 53.5530, longitude: 10.0069)
+    }
+}
+
+private struct PanelHeightKey: PreferenceKey {
+    static var defaultValue: CGFloat = 0
+    static func reduce(value: inout CGFloat, nextValue: () -> CGFloat) {
+        value = max(value, nextValue())
     }
 }
 

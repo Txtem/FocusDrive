@@ -6,6 +6,10 @@ struct FocusDriveApp: App {
     private let container: ModelContainer
 
     init() {
+        // SwiftData legt den Ordner zwar selbst an, protokolliert beim ersten Start aber Fehler, wenn er fehlt.
+        if let support = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask).first {
+            try? FileManager.default.createDirectory(at: support, withIntermediateDirectories: true)
+        }
         let configuration = ModelConfiguration(isStoredInMemoryOnly: LaunchOptions.isUITesting)
         do {
             container = try ModelContainer(for: Trip.self, configurations: configuration)

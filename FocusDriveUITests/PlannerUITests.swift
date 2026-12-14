@@ -8,7 +8,7 @@ final class PlannerUITests: XCTestCase {
 
     func testFirstLaunchSearchAndLongPress() {
         let app = XCUIApplication()
-        app.launchArguments = ["-uiTesting"]
+        app.launchArguments = ["-uiTesting"] + germanLocale
         app.launch()
 
         let startButton = app.buttons["searchStartButton"]
@@ -21,6 +21,7 @@ final class PlannerUITests: XCTestCase {
         XCTAssertTrue(field.waitForExistence(timeout: 10))
         field.tap()
         field.typeText("Leipzig")
+        dismissKeyboardTip(app)
 
         let result = app.buttons["searchResult"].firstMatch
         guard result.waitForExistence(timeout: 20) else {
@@ -47,7 +48,7 @@ final class PlannerUITests: XCTestCase {
 
     func testRoutePreviewBerlinHamburg() {
         let app = XCUIApplication()
-        app.launchArguments = ["-uiTesting", "-demoRoute"]
+        app.launchArguments = ["-uiTesting", "-demoRoute"] + germanLocale
         app.launch()
 
         let distance = app.staticTexts["routeDistance"]
@@ -64,9 +65,29 @@ final class PlannerUITests: XCTestCase {
         let taskField = app.textFields["taskField"]
         XCTAssertTrue(taskField.exists)
         taskField.tap()
-        taskField.typeText("Kapitel 3 lernen\n")
+        taskField.typeText("Kapitel 3 lernen")
+        dismissKeyboardTip(app)
         pause(1)
-        snapshot("06-vorschau-mit-aufgabe", app)
+        snapshot("06-tippen-tastatur-offen", app)
+        taskField.typeText("\n")
+        pause(2)
+        snapshot("07-vorschau-mit-aufgabe", app)
+    }
+
+    /// Deutsche Sprache und Region, damit Karte und Suche wie auf einem deutschen iPhone aussehen.
+    private var germanLocale: [String] {
+        ["-AppleLanguages", "(de)", "-AppleLocale", "de_DE"]
+    }
+
+    /// Ein frischer Simulator zeigt beim ersten Tippen einen Hinweis zur Wisch-Tastatur.
+    private func dismissKeyboardTip(_ app: XCUIApplication) {
+        for title in ["Continue", "Weiter", "Fortfahren"] {
+            let button = app.buttons[title]
+            if button.waitForExistence(timeout: 1) {
+                button.tap()
+                return
+            }
+        }
     }
 
     private func pause(_ seconds: TimeInterval) {
@@ -74,7 +95,7 @@ final class PlannerUITests: XCTestCase {
     }
 
     private func snapshot(_ name: String, _ app: XCUIApplication) {
-        let attachment = XCTAttachment(screenshot: app.screenshot())
+        let attachment = XCTAttachment(screenshot: XCUIScreen.main.screenshot())
         attachment.name = name
         attachment.lifetime = .keepAlways
         add(attachment)
