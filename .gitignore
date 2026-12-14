@@ -1,0 +1,13 @@
+# Wird von XcodeGen aus project.yml erzeugt
+FocusDrive.xcodeproj/
+
+# Xcode
+build/
+DerivedData/
+xcuserdata/
+*.xcresult
+*.ipa
+
+# macOS / Windows
+.DS_Store
+Thumbs.db

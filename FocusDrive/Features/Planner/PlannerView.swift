@@ -1,0 +1,269 @@
+import MapKit
+import SwiftData
+import SwiftUI
+
+struct PlannerView: View {
+    @Query(sort: \Trip.startedAt) private var trips: [Trip]
+    @State private var model = PlannerModel()
+    @State private var camera: MapCameraPosition = .region(MapGeometry.defaultRegion)
+    @State private var searchTarget: PlaceTarget?
+    @State private var pinDropCount = 0
+
+    private var records: [TripRecord] { trips.map(\.record) }
+    private var canChooseStart: Bool { LocationRule.isStartSelectable(trips: records) }
+    private var start: Place? { LocationRule.startForNewTrip(trips: records, chosen: model.chosenStart) }
+
+    private var routeKey: RouteRequestKey {
+        RouteRequestKey(start: start?.coordinate, destination: model.destination?.coordinate, attempt: model.attempt)
+    }
+
+    private var frameKey: [Coordinate] {
+        var key: [Coordinate] = []
+        if let start { key.append(start.coordinate) }
+        if let destination = model.destination { key.append(destination.coordinate) }
+        if let route = model.route, let first = route.coordinates.first, let last = route.coordinates.last {
+            key.append(contentsOf: [first, last, Coordinate(latitude: Double(route.coordinates.count), longitude: 0)])
+        }
+        return key
+    }
+
+    var body: some View {
+        MapReader { proxy in
+            Map(position: $camera) {
+                if !model.routeLine.isEmpty {
+                    MapPolyline(coordinates: model.routeLine)
+                        .stroke(Theme.route, style: StrokeStyle(lineWidth: 6, lineCap: .round, lineJoin: .round))
+                }
+                if let start {
+                    Marker(start.name, systemImage: "house.fill", coordinate: start.coordinate.cl)
+                        .tint(Theme.start)
+                }
+                if let destination = model.destination {
+                    Marker(destination.name, systemImage: "flag.checkered", coordinate: destination.coordinate.cl)
+                        .tint(Theme.route)
+                }
+            }
+            .mapStyle(.standard(elevation: .realistic, pointsOfInterest: .excludingAll))
+            .mapControls {
+                MapCompass()
+                MapScaleView()
+            }
+            .simultaneousGesture(pinDropGesture(proxy: proxy))
+        }
+        .safeAreaInset(edge: .bottom) { panel }
+        .sensoryFeedback(.impact(weight: .medium), trigger: pinDropCount)
+        .sheet(item: $searchTarget) { target in
+            SearchSheet(target: target, near: start?.coordinate) { place in
+                select(place, for: target)
+            }
+        }
+        .task(id: routeKey) {
+            await model.loadRoute(from: start, to: model.destination)
+        }
+        .onChange(of: frameKey, initial: true) {
+            frameContent()
+        }
+        .onAppear(perform: applyDemoIfNeeded)
+    }
+
+    // MARK: - Panel
+
+    private var panel: some View {
+        VStack(alignment: .leading, spacing: 14) {
+            startRow
+            if start != nil {
+                Divider()
+                destinationRow
+                routeSection
+            }
+        }
+        .panelStyle()
+    }
+
+    @ViewBuilder
+    private var startRow: some View {
+        if let start {
+            HStack(spacing: 12) {
+                PlaceIcon(systemImage: "house.fill", color: Theme.start)
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(canChooseStart ? "Start" : "Dein Standort")
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                    Text(start.name)
+                        .font(.headline)
+                        .lineLimit(1)
+                        .accessibilityIdentifier("startName")
+                }
+                Spacer()
+                if canChooseStart {
+                    Button("Ändern") { searchTarget = .start }
+                        .font(.subheadline.weight(.semibold))
+                        .accessibilityIdentifier("changeStartButton")
+                } else {
+                    Image(systemName: "lock.fill")
+                        .foregroundStyle(.secondary)
+                        .accessibilityLabel("Start ist festgelegt")
+                }
+            }
+        } else {
+            VStack(alignment: .leading, spacing: 12) {
+                Text("Wo startest du?")
+                    .font(.title3.weight(.bold))
+                Text("Nur bei deiner ersten Fahrt ist der Start frei wählbar. Danach startest du immer dort, wo du zuletzt angekommen bist.")
+                    .font(.subheadline)
+                    .foregroundStyle(.secondary)
+                    .fixedSize(horizontal: false, vertical: true)
+                Button {
+                    searchTarget = .start
+                } label: {
+                    Label("Startpunkt suchen", systemImage: "magnifyingglass")
+                        .frame(maxWidth: .infinity)
+                }
+                .buttonStyle(.borderedProminent)
+                .controlSize(.large)
+                .accessibilityIdentifier("searchStartButton")
+                Text("Oder halte lange auf die Karte.")
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+            }
+        }
+    }
+
+    private var destinationRow: some View {
+        HStack(spacing: 12) {
+            Button {
+                searchTarget = .destination
+            } label: {
+                HStack(spacing: 12) {
+                    PlaceIcon(systemImage: "flag.checkered", color: Theme.route)
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text("Ziel")
+                            .font(.caption)
+                            .foregroundStyle(.secondary)
+                        Text(model.destination?.name ?? "Wohin geht's?")
+                            .font(.headline)
+                            .foregroundStyle(model.destination == nil ? .secondary : .primary)
+                            .lineLimit(1)
+                    }
+                    Spacer()
+                    Image(systemName: "magnifyingglass")
+                        .foregroundStyle(.secondary)
+                }
+                .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            .accessibilityIdentifier("searchDestinationButton")
+
+            if model.destination != nil {
+                Button {
+                    model.clearDestination()
+                } label: {
+                    Image(systemName: "xmark.circle.fill")
+                        .font(.title3)
+                        .foregroundStyle(.secondary)
+                }
+                .buttonStyle(.plain)
+                .accessibilityLabel("Ziel entfernen")
+            }
+        }
+    }
+
+    @ViewBuilder
+    private var routeSection: some View {
+        if model.destination == nil {
+            Text("Suche ein Ziel oder halte lange auf die Karte.")
+                .font(.subheadline)
+                .foregroundStyle(.secondary)
+        } else {
+            switch model.routeState {
+            case .idle, .loading:
+                HStack(spacing: 10) {
+                    ProgressView()
+                    Text("Route wird berechnet …")
+                        .foregroundStyle(.secondary)
+                }
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .accessibilityIdentifier("routeLoading")
+            case .failed(let message):
+                VStack(alignment: .leading, spacing: 12) {
+                    Label(message, systemImage: "exclamationmark.triangle.fill")
+                        .foregroundStyle(Theme.warning)
+                        .fixedSize(horizontal: false, vertical: true)
+                        .accessibilityIdentifier("routeError")
+                    Button {
+                        model.retry()
+                    } label: {
+                        Label("Erneut versuchen", systemImage: "arrow.clockwise")
+                            .frame(maxWidth: .infinity)
+                    }
+                    .buttonStyle(.bordered)
+                    .controlSize(.large)
+                    .accessibilityIdentifier("retryButton")
+                }
+            case .ready(let route):
+                RoutePreview(route: route, task: $model.task)
+            }
+        }
+    }
+
+    // MARK: - Aktionen
+
+    private func select(_ place: Place, for target: PlaceTarget) {
+        switch target {
+        case .start:
+            guard canChooseStart else { return }
+            model.chosenStart = place
+        case .destination:
+            model.destination = place
+        }
+    }
+
+    private func pinDropGesture(proxy: MapProxy) -> some Gesture {
+        LongPressGesture(minimumDuration: 0.45)
+            .sequenced(before: DragGesture(minimumDistance: 0, coordinateSpace: .local))
+            .onEnded { value in
+                guard case .second(true, let drag?) = value,
+                      let location = proxy.convert(drag.location, from: .local) else { return }
+                dropPin(at: Coordinate(location))
+            }
+    }
+
+    private func dropPin(at coordinate: Coordinate) {
+        let target: PlaceTarget = start == nil ? .start : .destination
+        select(Place(name: "Markierter Ort", coordinate: coordinate), for: target)
+        pinDropCount += 1
+        Task {
+            let name = await PlaceSearch.name(for: coordinate)
+            model.rename(target, at: coordinate, to: name)
+        }
+    }
+
+    private func frameContent() {
+        var coordinates = model.route?.coordinates ?? []
+        if let start { coordinates.append(start.coordinate) }
+        if let destination = model.destination { coordinates.append(destination.coordinate) }
+        guard let rect = MapGeometry.rect(for: coordinates) else { return }
+        withAnimation(.easeInOut(duration: 0.7)) {
+            camera = .rect(rect)
+        }
+    }
+
+    private func applyDemoIfNeeded() {
+        guard LaunchOptions.demoRoute, model.destination == nil else { return }
+        model.chosenStart = Place(name: "Berlin", latitude: 52.5251, longitude: 13.3694)
+        model.destination = Place(name: "Hamburg", latitude: 53.5530, longitude: 10.0069)
+    }
+}
+
+struct PlaceIcon: View {
+    let systemImage: String
+    let color: Color
+
+    var body: some View {
+        Image(systemName: systemImage)
+            .font(.system(size: 15, weight: .semibold))
+            .foregroundStyle(.black)
+            .frame(width: 34, height: 34)
+            .background(color, in: Circle())
+    }
+}
