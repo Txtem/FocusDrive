@@ -7,8 +7,9 @@ final class DriveUITests: XCTestCase {
     }
 
     func testArrivalMovesLocationToDestination() {
-        // 2 Std. 58 Min. ÷ 900 ≈ 12 Sekunden.
-        let app = launch(extra: ["-timeScale", "900"])
+        // ~3 Std. ÷ 120 ≈ 90 Sekunden: lang genug, dass die Fahrt auch dann noch läuft,
+        // wenn XCTest auf dem CI-Simulator lange auf "idle" wartet (die Fahrt animiert jede Sekunde).
+        let app = launch(extra: ["-timeScale", "120"])
         startDemoTrip(app)
 
         XCTAssertTrue(app.staticTexts["remainingTime"].waitForExistence(timeout: 10))
@@ -20,7 +21,7 @@ final class DriveUITests: XCTestCase {
         snapshot("11-fahrt-gesamtansicht", app)
 
         let title = app.staticTexts["resultTitle"]
-        XCTAssertTrue(title.waitForExistence(timeout: 40), "Ankunft wurde nicht angezeigt")
+        XCTAssertTrue(title.waitForExistence(timeout: 180), "Ankunft wurde nicht angezeigt")
         pause(1)
         snapshot("12-angekommen", app)
         XCTAssertTrue(title.label.contains("Hamburg"))
