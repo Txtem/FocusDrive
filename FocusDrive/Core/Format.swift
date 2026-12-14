@@ -33,6 +33,18 @@ enum Format {
         return "\(hours) Std. \(minutes) Min."
     }
 
+    /// Restzeit: "1:02:05", "2:05", "0:00". Rundet auf, damit 0:00 erst bei Ankunft erscheint.
+    static func countdown(_ seconds: TimeInterval) -> String {
+        let total = Int(max(0, seconds).rounded(.up))
+        let hours = total / 3600
+        let minutes = (total % 3600) / 60
+        let secs = total % 60
+        if hours > 0 {
+            return String(format: "%d:%02d:%02d", hours, minutes, secs)
+        }
+        return String(format: "%d:%02d", minutes, secs)
+    }
+
     /// "17:42"
     static func clock(_ date: Date, timeZone: TimeZone = .current) -> String {
         let formatter = DateFormatter()

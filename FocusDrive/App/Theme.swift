@@ -27,3 +27,32 @@ extension View {
         modifier(PanelBackground())
     }
 }
+
+/// Höhe des schwebenden Panels, damit die Karte darunter Platz freihält.
+struct PanelHeightKey: PreferenceKey {
+    static var defaultValue: CGFloat = 0
+    static func reduce(value: inout CGFloat, nextValue: () -> CGFloat) {
+        value = max(value, nextValue())
+    }
+}
+
+/// Großer Wert mit Beschriftung darunter, z. B. "282 km / Strecke".
+struct StatColumn: View {
+    let value: String
+    let title: String
+    var id: String? = nil
+
+    var body: some View {
+        VStack(spacing: 2) {
+            Text(value)
+                .font(.title3.weight(.bold).monospacedDigit())
+                .lineLimit(1)
+                .minimumScaleFactor(0.7)
+                .accessibilityIdentifier(id ?? title)
+            Text(title)
+                .font(.caption)
+                .foregroundStyle(.secondary)
+        }
+        .frame(maxWidth: .infinity)
+    }
+}

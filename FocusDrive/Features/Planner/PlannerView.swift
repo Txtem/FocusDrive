@@ -9,6 +9,8 @@ struct PlannerView: View {
     @State private var searchTarget: PlaceTarget?
     @State private var pinDropCount = 0
     @State private var panelHeight: CGFloat = 0
+    @State private var showSettings = false
+    @Environment(TripCoordinator.self) private var coordinator
 
     private var records: [TripRecord] { trips.map(\.record) }
     private var canChooseStart: Bool { LocationRule.isStartSelectable(trips: records) }
@@ -43,6 +45,25 @@ struct PlannerView: View {
                 }
         }
         .onPreferenceChange(PanelHeightKey.self) { panelHeight = $0 }
+        .overlay(alignment: .topTrailing) {
+            Button {
+                showSettings = true
+            } label: {
+                Image(systemName: "gearshape.fill")
+                    .font(.title3)
+                    .foregroundStyle(.secondary)
+                    .frame(width: 46, height: 46)
+                    .background(.regularMaterial, in: Circle())
+                    .overlay(Circle().strokeBorder(Theme.panelStroke))
+            }
+            .accessibilityLabel("Einstellungen")
+            .accessibilityIdentifier("settingsButton")
+            .padding(.trailing, 16)
+            .padding(.top, 8)
+        }
+        .sheet(isPresented: $showSettings) {
+            SettingsView()
+        }
         .sensoryFeedback(.impact(weight: .medium), trigger: pinDropCount)
         .sheet(item: $searchTarget) { target in
             SearchSheet(target: target, near: start?.coordinate) { place in
@@ -60,7 +81,7 @@ struct PlannerView: View {
 
     private var map: some View {
         MapReader { proxy in
-            Map(position: $camera) {
+            Map(position: $camera, interactionModes: [.pan, .zoom]) {
                 if !model.routeLine.isEmpty {
                     MapPolyline(coordinates: model.routeLine)
                         .stroke(Theme.route, style: StrokeStyle(lineWidth: 6, lineCap: .round, lineJoin: .round))
@@ -76,7 +97,6 @@ struct PlannerView: View {
             }
             .mapStyle(.standard(elevation: .flat, emphasis: .muted, pointsOfInterest: .excludingAll))
             .mapControls {
-                MapCompass()
                 MapScaleView()
             }
             .simultaneousGesture(pinDropGesture(proxy: proxy))
@@ -218,7 +238,9 @@ struct PlannerView: View {
                     .accessibilityIdentifier("retryButton")
                 }
             case .ready(let route):
-                RoutePreview(route: route, task: $model.task)
+                RoutePreview(route: route, task: $model.task) {
+                    startTrip(route)
+                }
             }
         }
     }
@@ -265,17 +287,16 @@ struct PlannerView: View {
         }
     }
 
+    private func startTrip(_ route: PlannedRoute) {
+        guard let start, let destination = model.destination else { return }
+        coordinator.start(from: start, to: destination, route: route, task: model.task)
+        model.reset()
+    }
+
     private func applyDemoIfNeeded() {
-        guard LaunchOptions.demoRoute, model.destination == nil else { return }
+        guard LaunchOptions.demoRoute, trips.isEmpty, model.destination == nil else { return }
         model.chosenStart = Place(name: "Berlin", latitude: 52.5251, longitude: 13.3694)
         model.destination = Place(name: "Hamburg", latitude: 53.5530, longitude: 10.0069)
-    }
-}
-
-private struct PanelHeightKey: PreferenceKey {
-    static var defaultValue: CGFloat = 0
-    static func reduce(value: inout CGFloat, nextValue: () -> CGFloat) {
-        value = max(value, nextValue())
     }
 }
 

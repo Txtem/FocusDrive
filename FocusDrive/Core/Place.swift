@@ -43,4 +43,24 @@ enum Geo {
         let h = sin(dLat / 2) * sin(dLat / 2) + cos(lat1) * cos(lat2) * sin(dLon / 2) * sin(dLon / 2)
         return 2 * earthRadius * asin(min(1, h.squareRoot()))
     }
+
+    /// Anfangskurs von a nach b in Grad (0 = Norden, 90 = Osten).
+    static func bearing(_ a: Coordinate, _ b: Coordinate) -> Double {
+        let lat1 = a.latitude * .pi / 180
+        let lat2 = b.latitude * .pi / 180
+        let dLon = (b.longitude - a.longitude) * .pi / 180
+        let y = sin(dLon) * cos(lat2)
+        let x = cos(lat1) * sin(lat2) - sin(lat1) * cos(lat2) * cos(dLon)
+        let degrees = atan2(y, x) * 180 / .pi
+        return (degrees + 360).truncatingRemainder(dividingBy: 360)
+    }
+
+    /// Winkel nahe `current`, der dieselbe Richtung wie `target` hat. Verhindert, dass das Auto
+    /// beim Übergang von 359° auf 1° eine ganze Runde dreht.
+    static func unwrappedAngle(_ target: Double, near current: Double) -> Double {
+        var delta = (target - current).truncatingRemainder(dividingBy: 360)
+        if delta > 180 { delta -= 360 }
+        if delta < -180 { delta += 360 }
+        return current + delta
+    }
 }

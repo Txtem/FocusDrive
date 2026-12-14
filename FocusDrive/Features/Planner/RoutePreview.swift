@@ -4,17 +4,22 @@ import SwiftUI
 struct RoutePreview: View {
     let route: PlannedRoute
     @Binding var task: String
+    let onStart: () -> Void
     @FocusState private var taskFocused: Bool
 
     var body: some View {
         VStack(alignment: .leading, spacing: 14) {
             HStack(spacing: 0) {
-                stat(title: "Strecke", value: Format.distance(route.distance), id: "routeDistance")
+                StatColumn(value: Format.distance(route.distance), title: "Strecke", id: "routeDistance")
                 Divider().frame(height: 36)
-                stat(title: "Fokuszeit", value: Format.duration(route.expectedTravelTime), id: "routeDuration")
+                StatColumn(value: Format.duration(route.expectedTravelTime), title: "Fokuszeit", id: "routeDuration")
                 Divider().frame(height: 36)
                 TimelineView(.periodic(from: .now, by: 30)) { context in
-                    stat(title: "Ankunft", value: Format.clock(context.date.addingTimeInterval(route.expectedTravelTime)), id: "routeArrival")
+                    StatColumn(
+                        value: Format.clock(context.date.addingTimeInterval(route.expectedTravelTime / DebugSettings.timeScale)),
+                        title: "Ankunft",
+                        id: "routeArrival"
+                    )
                 }
             }
 
@@ -28,7 +33,8 @@ struct RoutePreview: View {
                 .accessibilityIdentifier("taskField")
 
             Button {
-                // Phase 2: Fahrt starten
+                taskFocused = false
+                onStart()
             } label: {
                 Label("Losfahren", systemImage: "car.fill")
                     .font(.headline)
@@ -36,26 +42,13 @@ struct RoutePreview: View {
             }
             .buttonStyle(.borderedProminent)
             .controlSize(.large)
-            .disabled(true)
             .accessibilityIdentifier("startTripButton")
 
-            Text("Losfahren kommt in Phase 2.")
-                .font(.caption)
-                .foregroundStyle(.secondary)
+            if DebugSettings.timeScale > 1 {
+                Text("Zeitraffer aktiv: Die Fahrt läuft \(Int(DebugSettings.timeScale))× schneller.")
+                    .font(.caption)
+                    .foregroundStyle(Theme.warning)
+            }
         }
-    }
-
-    private func stat(title: String, value: String, id: String) -> some View {
-        VStack(spacing: 2) {
-            Text(value)
-                .font(.title3.weight(.bold).monospacedDigit())
-                .lineLimit(1)
-                .minimumScaleFactor(0.7)
-                .accessibilityIdentifier(id)
-            Text(title)
-                .font(.caption)
-                .foregroundStyle(.secondary)
-        }
-        .frame(maxWidth: .infinity)
     }
 }

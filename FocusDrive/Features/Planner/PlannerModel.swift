@@ -67,6 +67,14 @@ final class PlannerModel {
         destination = nil
     }
 
+    /// Nach dem Losfahren: Planung leeren, damit nach der Fahrt neu geplant wird.
+    func reset() {
+        destination = nil
+        task = ""
+        routeState = .idle
+        routeLine = []
+    }
+
     /// Ersetzt den vorläufigen Namen eines per langem Druck gesetzten Orts, falls er noch aktuell ist.
     func rename(_ target: PlaceTarget, at coordinate: Coordinate, to name: String) {
         switch target {

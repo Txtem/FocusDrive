@@ -67,6 +67,18 @@ final class Trip {
         RouteCoding.decode(routeData)
     }
 
+    var clock: TripClock {
+        TripClock(startedAt: startedAt, plannedDuration: plannedDuration, timeScale: timeScale, distance: distance)
+    }
+
+    func outcome(at now: Date) -> TripOutcome {
+        guard status == .driving else {
+            let end = endedAt ?? startedAt
+            return status == .arrived ? .arrived(at: end) : .aborted(at: end)
+        }
+        return TripResolver.resolve(clock: clock, leftAppAt: leftAppAt, leftByLocking: leftByLocking, now: now)
+    }
+
     var record: TripRecord {
         TripRecord(status: status, startedAt: startedAt, endedAt: endedAt, start: start, destination: destination)
     }

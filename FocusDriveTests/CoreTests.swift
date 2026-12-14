@@ -28,6 +28,14 @@ final class GeoTests: XCTestCase {
         XCTAssertEqual(Geo.distance(berlin, hamburg), 255_000, accuracy: 3_000)
         XCTAssertEqual(Geo.distance(berlin, berlin), 0, accuracy: 0.001)
     }
+
+    func testBearing() {
+        let origin = Coordinate(latitude: 0, longitude: 0)
+        XCTAssertEqual(Geo.bearing(origin, Coordinate(latitude: 1, longitude: 0)), 0, accuracy: 0.01)
+        XCTAssertEqual(Geo.bearing(origin, Coordinate(latitude: 0, longitude: 1)), 90, accuracy: 0.01)
+        XCTAssertEqual(Geo.bearing(origin, Coordinate(latitude: -1, longitude: 0)), 180, accuracy: 0.01)
+        XCTAssertEqual(Geo.bearing(origin, Coordinate(latitude: 0, longitude: -1)), 270, accuracy: 0.01)
+    }
 }
 
 final class FormatTests: XCTestCase {
@@ -43,6 +51,13 @@ final class FormatTests: XCTestCase {
         XCTAssertEqual(Format.duration(45 * 60), "45 Min.")
         XCTAssertEqual(Format.duration(3_600), "1 Std.")
         XCTAssertEqual(Format.duration(2 * 3_600 + 51 * 60), "2 Std. 51 Min.")
+    }
+
+    func testCountdown() {
+        XCTAssertEqual(Format.countdown(0), "0:00")
+        XCTAssertEqual(Format.countdown(0.2), "0:01")
+        XCTAssertEqual(Format.countdown(125), "2:05")
+        XCTAssertEqual(Format.countdown(3_725), "1:02:05")
     }
 
     func testClock() {

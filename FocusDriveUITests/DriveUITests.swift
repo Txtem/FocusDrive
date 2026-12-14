@@ -1,0 +1,89 @@
+import XCTest
+
+/// Fährt Berlin → Hamburg im Zeitraffer und prüft Ankunft, Abbruch und Standort-Regel.
+final class DriveUITests: XCTestCase {
+    override func setUp() {
+        continueAfterFailure = false
+    }
+
+    func testArrivalMovesLocationToDestination() {
+        // 2 Std. 58 Min. ÷ 900 ≈ 12 Sekunden.
+        let app = launch(extra: ["-timeScale", "900"])
+        startDemoTrip(app)
+
+        XCTAssertTrue(app.staticTexts["remainingTime"].waitForExistence(timeout: 10))
+        pause(2)
+        snapshot("10-fahrt-auto-folgen", app)
+
+        app.buttons["cameraToggle"].tap()
+        pause(2)
+        snapshot("11-fahrt-gesamtansicht", app)
+
+        let title = app.staticTexts["resultTitle"]
+        XCTAssertTrue(title.waitForExistence(timeout: 40), "Ankunft wurde nicht angezeigt")
+        pause(1)
+        snapshot("12-angekommen", app)
+        XCTAssertTrue(title.label.contains("Hamburg"))
+
+        app.buttons["resultDoneButton"].tap()
+        let startName = app.staticTexts["startName"]
+        XCTAssertTrue(startName.waitForExistence(timeout: 10))
+        XCTAssertEqual(startName.label, "Hamburg", "Nach Ankunft ist das Ziel der neue Standort")
+        XCTAssertFalse(app.buttons["changeStartButton"].exists, "Der Start darf nicht mehr frei wählbar sein")
+        pause(2)
+        snapshot("13-neuer-standort-hamburg", app)
+    }
+
+    func testAbortKeepsMeAtTheStart() {
+        let app = launch(extra: [])
+        startDemoTrip(app)
+
+        XCTAssertTrue(app.staticTexts["remainingTime"].waitForExistence(timeout: 10))
+        pause(3)
+        snapshot("14-fahrt-echtzeit", app)
+
+        app.buttons["abortTripButton"].tap()
+        let confirm = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Abbrechen und'")).firstMatch
+        XCTAssertTrue(confirm.waitForExistence(timeout: 5))
+        snapshot("15-abbrechen-nachfrage", app)
+        confirm.tap()
+
+        let title = app.staticTexts["resultTitle"]
+        XCTAssertTrue(title.waitForExistence(timeout: 10))
+        XCTAssertEqual(title.label, "Fahrt abgebrochen")
+        snapshot("16-abgebrochen", app)
+
+        app.buttons["resultDoneButton"].tap()
+        let startName = app.staticTexts["startName"]
+        XCTAssertTrue(startName.waitForExistence(timeout: 10))
+        XCTAssertEqual(startName.label, "Berlin", "Nach Abbruch bleibe ich am Start")
+        XCTAssertFalse(app.buttons["changeStartButton"].exists, "Nach der ersten Fahrt ist der Start fest")
+        snapshot("17-zurueck-in-berlin", app)
+    }
+
+    // MARK: - Hilfen
+
+    private func launch(extra: [String]) -> XCUIApplication {
+        let app = XCUIApplication()
+        app.launchArguments = ["-uiTesting", "-demoRoute", "-AppleLanguages", "(de)", "-AppleLocale", "de_DE"] + extra
+        app.launch()
+        return app
+    }
+
+    private func startDemoTrip(_ app: XCUIApplication) {
+        let startButton = app.buttons["startTripButton"]
+        XCTAssertTrue(startButton.waitForExistence(timeout: 40), "Routenvorschau nicht erschienen")
+        startButton.tap()
+    }
+
+    private func pause(_ seconds: TimeInterval) {
+        RunLoop.current.run(until: Date().addingTimeInterval(seconds))
+    }
+
+    private func snapshot(_ name: String, _ app: XCUIApplication) {
+        let attachment = XCTAttachment(screenshot: XCUIScreen.main.screenshot())
+        attachment.name = name
+        attachment.lifetime = .keepAlways
+        add(attachment)
+    }
+}
