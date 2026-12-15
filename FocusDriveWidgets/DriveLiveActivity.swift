@@ -16,9 +16,9 @@ struct DriveLiveActivity: Widget {
             let arrived = context.isStale
             return DynamicIsland {
                 DynamicIslandExpandedRegion(.leading) {
-                    Image(systemName: symbol(arrived))
+                    Image(systemName: statusSymbol(arrived))
                         .font(.title2)
-                        .foregroundStyle(tint(arrived))
+                        .foregroundStyle(statusColor(arrived))
                         .padding(.leading, 8)
                         .padding(.top, 4)
                 }
@@ -52,7 +52,7 @@ struct DriveLiveActivity: Widget {
             } minimal: {
                 MinimalView(attributes: attributes, arrived: arrived)
             }
-            .keylineTint(tint(arrived))
+            .keylineTint(statusColor(arrived))
         }
     }
 }
@@ -66,9 +66,9 @@ private struct LockScreenView: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
             HStack(alignment: .firstTextBaseline, spacing: 10) {
-                Image(systemName: symbol(arrived))
+                Image(systemName: statusSymbol(arrived))
                     .font(.title3)
-                    .foregroundStyle(tint(arrived))
+                    .foregroundStyle(statusColor(arrived))
                 VStack(alignment: .leading, spacing: 2) {
                     RouteTitle(attributes: attributes)
                         .font(.headline)
@@ -176,8 +176,8 @@ private struct CompactIcon: View {
     let arrived: Bool
 
     var body: some View {
-        Image(systemName: symbol(arrived))
-            .foregroundStyle(tint(arrived))
+        Image(systemName: statusSymbol(arrived))
+            .foregroundStyle(statusColor(arrived))
             .padding(.leading, 2)
     }
 }
@@ -204,8 +204,8 @@ private struct MinimalView: View {
 
     var body: some View {
         if arrived {
-            Image(systemName: symbol(arrived))
-                .foregroundStyle(tint(arrived))
+            Image(systemName: statusSymbol(arrived))
+                .foregroundStyle(statusColor(arrived))
         } else {
             ProgressView(timerInterval: attributes.timerRange, countsDown: false) {
                 EmptyView()
@@ -219,10 +219,10 @@ private struct MinimalView: View {
     }
 }
 
-private func symbol(_ arrived: Bool) -> String {
+private func statusSymbol(_ arrived: Bool) -> String {
     arrived ? "flag.checkered" : "car.fill"
 }
 
-private func tint(_ arrived: Bool) -> Color {
+private func statusColor(_ arrived: Bool) -> Color {
     arrived ? Palette.start : Palette.route
 }
