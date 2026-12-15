@@ -28,11 +28,6 @@ final class Trip {
     /// Polyline der Route, gepackt mit `RouteCoding`.
     @Attribute(.externalStorage) var routeData: Data = Data()
 
-    /// Zeitpunkt, an dem die App während der Fahrt verlassen wurde (30-Sekunden-Regel).
-    var leftAppAt: Date?
-    /// Das Verlassen wurde als Sperren des Geräts erkannt.
-    var leftByLocking: Bool = false
-
     init(start: Place, destination: Place, route: PlannedRoute, task: String?, startedAt: Date = .now, timeScale: Double = 1) {
         self.id = UUID()
         self.statusRaw = TripStatus.driving.rawValue
@@ -69,14 +64,6 @@ final class Trip {
 
     var clock: TripClock {
         TripClock(startedAt: startedAt, plannedDuration: plannedDuration, timeScale: timeScale, distance: distance)
-    }
-
-    func outcome(at now: Date) -> TripOutcome {
-        guard status == .driving else {
-            let end = endedAt ?? startedAt
-            return status == .arrived ? .arrived(at: end) : .aborted(at: end)
-        }
-        return TripResolver.resolve(clock: clock, leftAppAt: leftAppAt, leftByLocking: leftByLocking, now: now)
     }
 
     var record: TripRecord {

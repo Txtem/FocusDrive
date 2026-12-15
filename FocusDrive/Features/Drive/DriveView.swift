@@ -1,19 +1,15 @@
 import Combine
-import MapKit
 import SwiftUI
 
-/// Die laufende Fahrt: Das Auto fährt die gespeicherte Route ab.
-/// Jede Sekunde wird alles aus den Zeitstempeln neu berechnet; die Bewegung dazwischen animiert SwiftUI.
+/// Die laufende Fahrt. Die Karte zeichnet `DriveMap` Bild für Bild, das Panel aktualisiert sich jede Sekunde.
 struct DriveView: View {
     let trip: Trip
 
     @Environment(TripCoordinator.self) private var coordinator
+    @Environment(\.scenePhase) private var scenePhase
     @State private var geometry: RouteGeometry
     @State private var now = Date.now
     @State private var follow = true
-    @State private var camera: MapCameraPosition = .automatic
-    @State private var followDistance: Double = 2_500
-    @State private var carHeading: Double = 0
     @State private var panelHeight: CGFloat = 0
     @State private var confirmAbort = false
 
@@ -22,41 +18,21 @@ struct DriveView: View {
     init(trip: Trip) {
         self.trip = trip
         _geometry = State(initialValue: RouteGeometry(trip.routeCoordinates))
-        // Im Zeitraffer weiter herauszoomen, damit die Karte beim schnellen Fahren nachladen kann.
-        _followDistance = State(initialValue: 2_500 * max(1, trip.timeScale).squareRoot())
     }
 
     private var clock: TripClock { trip.clock }
     private var progress: Double { clock.fraction(at: now) }
 
     var body: some View {
-        let split = geometry.split(atFraction: progress)
-        let position = geometry.position(atFraction: progress)
-
         ZStack(alignment: .bottom) {
-            Map(position: $camera, interactionModes: [.pan, .zoom]) {
-                MapPolyline(coordinates: split.remaining.map(\.cl))
-                    .stroke(Theme.route, style: StrokeStyle(lineWidth: 7, lineCap: .round, lineJoin: .round))
-                if split.traveled.count >= 2 {
-                    MapPolyline(coordinates: split.traveled.map(\.cl))
-                        .stroke(Color.white.opacity(0.35), style: StrokeStyle(lineWidth: 7, lineCap: .round, lineJoin: .round))
-                }
-                Marker(trip.destinationName, systemImage: "flag.checkered", coordinate: trip.destination.coordinate.cl)
-                    .tint(Theme.route)
-                Annotation("", coordinate: position.coordinate.cl, anchor: .center) {
-                    CarMarker()
-                        .rotationEffect(.degrees(carHeading))
-                        .accessibilityIdentifier("car")
-                }
-            }
-            .mapStyle(.standard(elevation: .flat, emphasis: .muted, pointsOfInterest: .excludingAll))
-            .onMapCameraChange(frequency: .onEnd) { context in
-                if follow {
-                    followDistance = min(max(context.camera.distance, 600), 150_000)
-                }
-            }
-            .safeAreaPadding(.bottom, panelHeight)
-            .ignoresSafeArea(.keyboard)
+            DriveMap(
+                geometry: geometry,
+                clock: clock,
+                destination: trip.destination,
+                follow: follow,
+                bottomInset: panelHeight
+            )
+            .ignoresSafeArea()
 
             panel
                 .background {
@@ -67,11 +43,6 @@ struct DriveView: View {
         }
         .onPreferenceChange(PanelHeightKey.self) { panelHeight = $0 }
         .overlay(alignment: .topTrailing) { cameraToggle }
-        .onAppear {
-            now = .now
-            carHeading = geometry.position(atFraction: clock.fraction(at: now)).heading
-            updateCamera(animated: false)
-        }
         .onReceive(ticker) { date in
             tick(date)
         }
@@ -146,7 +117,7 @@ struct DriveView: View {
             .controlSize(.large)
             .accessibilityIdentifier("abortTripButton")
 
-            Text("Sperren ist erlaubt. Wechselst du die App, wird die Fahrt nach 30 Sekunden abgebrochen.")
+            Text("Du kannst das iPhone sperren oder andere Apps nutzen. Die Fahrt läuft weiter.")
                 .font(.caption)
                 .foregroundStyle(.secondary)
                 .fixedSize(horizontal: false, vertical: true)
@@ -157,7 +128,6 @@ struct DriveView: View {
     private var cameraToggle: some View {
         Button {
             follow.toggle()
-            updateCamera(animated: true)
         } label: {
             Image(systemName: follow ? "map.fill" : "location.north.line.fill")
                 .font(.title3.weight(.semibold))
@@ -175,36 +145,10 @@ struct DriveView: View {
     // MARK: - Ablauf
 
     private func tick(_ date: Date) {
+        // Im Hintergrund nichts beenden: Dort zeigt die Live Activity die Ankunft an.
+        guard scenePhase != .background else { return }
         coordinator.refresh(now: date)
-        guard trip.status == .driving else { return }
-        let target = geometry.position(atFraction: clock.fraction(at: date))
-        withAnimation(.linear(duration: 1)) {
-            now = date
-            carHeading = Geo.unwrappedAngle(target.heading, near: carHeading)
-            if follow {
-                camera = followCamera(at: target.coordinate)
-            }
-        }
-    }
-
-    private func updateCamera(animated: Bool) {
-        let position: MapCameraPosition
-        if follow {
-            position = followCamera(at: geometry.position(atFraction: progress).coordinate)
-        } else if let rect = MapGeometry.rect(for: geometry.coordinates, padding: 0.12, minimumMeters: 2_000) {
-            position = .rect(rect)
-        } else {
-            return
-        }
-        if animated {
-            withAnimation(.easeInOut(duration: 0.8)) { camera = position }
-        } else {
-            camera = position
-        }
-    }
-
-    private func followCamera(at coordinate: Coordinate) -> MapCameraPosition {
-        .camera(MapCamera(centerCoordinate: coordinate.cl, distance: followDistance, heading: 0, pitch: 0))
+        withAnimation(.linear(duration: 1)) { now = date }
     }
 }
 

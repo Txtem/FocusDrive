@@ -1,6 +1,6 @@
 import XCTest
 
-/// Live Activity auf dem Sperrbildschirm und in der Dynamic Island.
+/// Die Fahrt läuft weiter, wenn die App nicht offen ist. Sperrbildschirm und Dynamic Island zeigen sie an.
 final class LiveActivityUITests: XCTestCase {
     private let springboard = XCUIApplication(bundleIdentifier: "com.apple.springboard")
 
@@ -8,8 +8,31 @@ final class LiveActivityUITests: XCTestCase {
         continueAfterFailure = false
     }
 
-    func testLockScreenShowsTrip() throws {
+    func testTripContinuesWhileUsingOtherApps() {
         let app = launchAndStartTrip()
+
+        let leftAt = Date()
+        XCUIDevice.shared.press(.home)
+        pause(3)
+        snapshot("31-dynamic-island")
+
+        // Lange drücken klappt die Dynamic Island auf, die Home-Taste klappt sie wieder zu.
+        springboard.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.025)).press(forDuration: 1.2)
+        pause(1.5)
+        snapshot("32-dynamic-island-gross")
+        XCUIDevice.shared.press(.home)
+
+        // Deutlich länger weg als die früheren 30 Sekunden.
+        RunLoop.current.run(until: leftAt.addingTimeInterval(60))
+        app.activate()
+        XCTAssertTrue(app.staticTexts["remainingTime"].waitForExistence(timeout: 20), "Fahrt läuft nach Rückkehr nicht weiter")
+        XCTAssertFalse(app.staticTexts["resultTitle"].exists)
+        snapshot("34-nach-60-sekunden-zurueck")
+    }
+
+    func testArrivalWhileLocked() throws {
+        // ~3 Std. ÷ 120 ≈ 90 Sekunden.
+        let app = launchAndStartTrip(extra: ["-timeScale", "120"])
 
         let lock = NSSelectorFromString("pressLockButton")
         guard XCUIDevice.shared.responds(to: lock) else {
@@ -25,45 +48,26 @@ final class LiveActivityUITests: XCTestCase {
         XCUIDevice.shared.perform(lock)
         pause(4)
         snapshot("30-sperrbildschirm")
+        XCTAssertTrue(onLockScreen("Berlin → Hamburg").waitForExistence(timeout: 10), "Live Activity fehlt")
+        XCTAssertTrue(onLockScreen("Angekommen in Hamburg").waitForExistence(timeout: 180), "Ankunft fehlt auf dem Sperrbildschirm")
+        snapshot("33-sperrbildschirm-angekommen")
 
-        let route = springboard.descendants(matching: .any)
-            .matching(NSPredicate(format: "label CONTAINS 'Berlin → Hamburg'")).firstMatch
-        XCTAssertTrue(route.waitForExistence(timeout: 10), "Live Activity nicht auf dem Sperrbildschirm")
-        snapshot("33-sperrbildschirm-spaeter")
-        _ = app
-    }
-
-    func testDynamicIslandWarnsWhenLeavingTheApp() {
-        let app = launchAndStartTrip()
-
-        let leftAt = Date()
-        XCUIDevice.shared.press(.home)
-        pause(3)
-        snapshot("31-dynamic-island")
-
-        // Lange drücken klappt die Dynamic Island auf, die Home-Taste klappt sie wieder zu.
-        springboard.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.025)).press(forDuration: 1.2)
-        pause(1.5)
-        snapshot("32-dynamic-island-gross")
-        XCUIDevice.shared.press(.home)
-
-        // Im Simulator wirkt der Home-Druck wie Sperren: Die Warnung kommt nach 12 Sekunden.
-        let warnAt = leftAt.addingTimeInterval(15)
-        if Date() < warnAt { RunLoop.current.run(until: warnAt) }
-        snapshot("34-dynamic-island-warnung")
-
-        // Innerhalb von 30 Sekunden zurück: Die Fahrt läuft weiter.
-        XCTAssertLessThan(Date().timeIntervalSince(leftAt), 25, "Test war zu langsam, Abbruch droht")
         app.activate()
-        XCTAssertTrue(app.staticTexts["remainingTime"].waitForExistence(timeout: 20), "Fahrt läuft nach Rückkehr nicht weiter")
-        XCTAssertFalse(app.staticTexts["resultTitle"].exists, "Fahrt darf bei Rückkehr in 30 s nicht abbrechen")
+        let title = app.staticTexts["resultTitle"]
+        XCTAssertTrue(title.waitForExistence(timeout: 30), "Bilanz fehlt nach der Ankunft")
+        XCTAssertTrue(title.label.contains("Hamburg"))
     }
 
     // MARK: - Hilfen
 
-    private func launchAndStartTrip() -> XCUIApplication {
+    private func onLockScreen(_ text: String) -> XCUIElement {
+        springboard.descendants(matching: .any)
+            .matching(NSPredicate(format: "label CONTAINS %@", text)).firstMatch
+    }
+
+    private func launchAndStartTrip(extra: [String] = []) -> XCUIApplication {
         let app = XCUIApplication()
-        app.launchArguments = ["-uiTesting", "-demoRoute", "-AppleLanguages", "(de)", "-AppleLocale", "de_DE"]
+        app.launchArguments = ["-uiTesting", "-demoRoute", "-AppleLanguages", "(de)", "-AppleLocale", "de_DE"] + extra
         app.launch()
         XCTAssertTrue(app.waitForRoutePreview(), "Routenvorschau nicht erschienen")
         app.buttons["startTripButton"].tap()

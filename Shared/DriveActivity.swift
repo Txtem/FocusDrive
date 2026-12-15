@@ -6,19 +6,8 @@ import SwiftUI
 /// Alles Zeitabhängige zeichnet das System selbst (Timer-Text, Fortschrittsbalken),
 /// deshalb braucht es weder Push noch eine App Group.
 struct DriveActivityAttributes: ActivityAttributes {
-    struct ContentState: Codable, Hashable {
-        enum Phase: String, Codable, Hashable {
-            case driving
-            /// App verlassen, Abbruch droht.
-            case away
-            case arrived
-            case aborted
-        }
-
-        var phase: Phase
-        /// Bei `away`: Zeitpunkt, zu dem die Fahrt abgebrochen wird.
-        var abortAt: Date?
-    }
+    /// Während der Fahrt ändert sich nichts: Alles folgt aus Start- und Ankunftszeit.
+    struct ContentState: Codable, Hashable {}
 
     var tripID: UUID
     var start: String
@@ -32,45 +21,6 @@ struct DriveActivityAttributes: ActivityAttributes {
 
     var timerRange: ClosedRange<Date> {
         startedAt...max(arrival, startedAt.addingTimeInterval(1))
-    }
-}
-
-/// Was die Live Activity gerade zeigt.
-enum DriveActivityDisplay: Equatable {
-    case driving
-    case away(abortAt: Date)
-    case arrived
-    case aborted
-
-    /// Die App ist im Hintergrund oft schon eingefroren, wenn die Fahrt endet. Deshalb läuft der Inhalt
-    /// mit einem Ablaufdatum (staleDate): Bei Ankunft oder Abbruchzeitpunkt wird er "stale",
-    /// und das Widget zeigt dann das Ergebnis, das zu diesem Zeitpunkt feststeht.
-    static func resolve(
-        state: DriveActivityAttributes.ContentState,
-        arrival: Date,
-        isStale: Bool
-    ) -> DriveActivityDisplay {
-        switch state.phase {
-        case .arrived:
-            return .arrived
-        case .aborted:
-            return .aborted
-        case .driving:
-            return isStale ? .arrived : .driving
-        case .away:
-            guard let abortAt = state.abortAt, abortAt < arrival else {
-                return isStale ? .arrived : .driving
-            }
-            return isStale ? .aborted : .away(abortAt: abortAt)
-        }
-    }
-
-    /// Ab wann der Inhalt als abgelaufen gilt.
-    static func staleDate(state: DriveActivityAttributes.ContentState, arrival: Date) -> Date {
-        if state.phase == .away, let abortAt = state.abortAt, abortAt < arrival {
-            return abortAt
-        }
-        return arrival
     }
 }
 

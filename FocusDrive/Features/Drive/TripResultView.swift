@@ -7,21 +7,16 @@ struct TripResultView: View {
 
     @State private var appeared = false
 
-    private var arrived: Bool { result.kind == .arrived }
+    private var arrived: Bool { result.arrived }
 
     private var title: String {
         arrived ? "Angekommen in \(result.destination)!" : "Fahrt abgebrochen"
     }
 
     private var message: String {
-        switch result.kind {
-        case .arrived:
-            return "\(result.destination) ist jetzt dein Standort. Von hier startet deine nächste Fahrt."
-        case .abortedManually:
-            return "Du bleibst in \(result.start)."
-        case .abortedLeftApp:
-            return "Du warst länger als 30 Sekunden in einer anderen App. Du bleibst in \(result.start)."
-        }
+        arrived
+            ? "\(result.destination) ist jetzt dein Standort. Von hier startet deine nächste Fahrt."
+            : "Du bleibst in \(result.start)."
     }
 
     var body: some View {

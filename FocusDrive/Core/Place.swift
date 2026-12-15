@@ -54,13 +54,4 @@ enum Geo {
         let degrees = atan2(y, x) * 180 / .pi
         return (degrees + 360).truncatingRemainder(dividingBy: 360)
     }
-
-    /// Winkel nahe `current`, der dieselbe Richtung wie `target` hat. Verhindert, dass das Auto
-    /// beim Übergang von 359° auf 1° eine ganze Runde dreht.
-    static func unwrappedAngle(_ target: Double, near current: Double) -> Double {
-        var delta = (target - current).truncatingRemainder(dividingBy: 360)
-        if delta > 180 { delta -= 360 }
-        if delta < -180 { delta += 360 }
-        return current + delta
-    }
 }

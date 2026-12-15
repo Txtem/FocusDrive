@@ -75,10 +75,4 @@ final class RouteGeometryTests: XCTestCase {
         XCTAssertEqual(single.position(atFraction: 0.5).coordinate, c(5, 5))
         XCTAssertEqual(single.split(atFraction: 0.5).remaining, [c(5, 5)])
     }
-
-    func testUnwrappedAngleTakesShortWay() {
-        XCTAssertEqual(Geo.unwrappedAngle(1, near: 359), 361, accuracy: 1e-9)
-        XCTAssertEqual(Geo.unwrappedAngle(359, near: 1), -1, accuracy: 1e-9)
-        XCTAssertEqual(Geo.unwrappedAngle(90, near: 720), 810, accuracy: 1e-9)
-    }
 }

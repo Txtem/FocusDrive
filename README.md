@@ -44,23 +44,14 @@ Während einer Fahrt zeigen Sperrbildschirm und Dynamic Island Strecke, Restzeit
 
 - Kein Push und keine App Group: Countdown und Fortschrittsbalken sind Timer-Views, die das System selbst weiterzeichnet.
 - Restzeit und Fortschritt hängen nur von Start- und Ankunftszeit ab, deshalb stimmen sie auch, wenn die App schläft.
-- Endet die Fahrt, während die App eingefroren ist, sorgt ein Ablaufdatum (`staleDate`) dafür, dass das Widget das Ergebnis anzeigt: bei der Ankunft „Angekommen“, nach einem App-Wechsel zum Abbruchzeitpunkt „Abgebrochen“.
-- Beim nächsten Öffnen der App wird die Activity sauber beendet.
-- Hast du die App verlassen, zeigt die Live Activity eine Warnung mit Countdown bis zum Abbruch.
+- Zur Ankunftszeit läuft der Inhalt ab (`staleDate`), dann zeigt das Widget „Angekommen“, auch wenn die App nicht läuft.
+- Beim nächsten Öffnen der App wird die Activity beendet.
+- iOS beendet Live Activities nach 8 Stunden. Längere Fahrten laufen trotzdem weiter, und die Ankunfts-Mitteilung kommt.
 
-## Sperren oder App-Wechsel
+## App verlassen
 
-iOS meldet beides gleich (inaktiv → Hintergrund). FocusDrive unterscheidet so:
+Eine Fahrt endet nur durch Ankunft oder Abbruch von Hand. Sperren, App-Wechsel und Schließen der App ändern nichts: Es zählen allein Start- und Ankunftszeit. Die Ankunfts-Mitteilung wird schon beim Losfahren bei iOS geplant.
 
-1. **Datenschutz-Signal:** Mit Gerätecode meldet iOS etwa 10 s nach dem Sperren `protectedDataWillBecomeUnavailable`. Die App hält sich dafür per Background-Task wach. Das gilt als Sperren.
-2. **Zeit-Heuristik:** Beim Sperren folgen „inaktiv“ und „Hintergrund“ fast sofort aufeinander (< 0,25 s), beim Wischen in eine andere App nicht.
-3. Sieht es nach App-Wechsel aus, kommt sofort eine Warnung. Sieht es nach Sperren aus, wartet die Warnung 12 s auf die Bestätigung.
-4. 30 s nach dem Verlassen ohne Sperr-Nachweis gilt die Fahrt als abgebrochen. Entschieden wird aus Zeitstempeln, sobald die App wieder läuft. Kommt die Ankunft vorher, zählt die Ankunft.
+## Flüssige Fahrt
 
-Grenzen:
-
-- Ohne Gerätecode gibt es kein Datenschutz-Signal, nur die Heuristik.
-- Erst sperren, dann vom Sperrbildschirm direkt in eine andere App (Kamera, fremde Mitteilung): nicht erkennbar.
-- App wechseln und innerhalb weniger Sekunden sperren: kann als Sperren durchgehen.
-- Kontrollzentrum, Mitteilungszentrale, Anruf-Banner zählen nicht als Verlassen. Ein angenommener Anruf kann als App-Wechsel zählen.
-- Beenden über die App-Übersicht zählt als App-Wechsel; stürzt die App ab, läuft die Fahrt weiter.
+`DriveMap` berechnet Auto und Kamera bei jedem Bild (bis zu 60-mal pro Sekunde) aus der Uhrzeit. `DriveMapTests` prüft, dass die Schritte von Bild zu Bild gleich groß sind.

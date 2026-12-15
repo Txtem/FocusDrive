@@ -6,8 +6,6 @@ struct SettingsView: View {
     @AppStorage(DebugSettings.timeLapseKey) private var timeLapse = false
     #endif
 
-    private let hasPasscode = DeviceSecurity.hasPasscode
-
     var body: some View {
         NavigationStack {
             Form {
@@ -15,22 +13,7 @@ struct SettingsView: View {
                     rule("Die Fahrzeit der echten Route ist deine Fokuszeit.", systemImage: "timer")
                     rule("Nur wenn du ankommst, wechselt dein Standort.", systemImage: "mappin.and.ellipse")
                     rule("Keine Pause. Abbrechen geht jederzeit, dann bleibst du am Start.", systemImage: "xmark.octagon")
-                    rule("Sperren ist erlaubt. 30 Sekunden in einer anderen App brechen die Fahrt ab.", systemImage: "lock.iphone")
-                }
-
-                Section {
-                    HStack {
-                        Label("Gerätecode", systemImage: hasPasscode ? "lock.fill" : "lock.open")
-                        Spacer()
-                        Text(hasPasscode ? "Gesetzt" : "Nicht gesetzt")
-                            .foregroundStyle(hasPasscode ? Theme.start : Theme.warning)
-                    }
-                } header: {
-                    Text("Sperr-Erkennung")
-                } footer: {
-                    Text(hasPasscode
-                         ? "iOS meldet das Sperren über den Datenschutz, etwa 10 Sekunden danach. Deshalb kommt eine Warnung manchmal erst nach einigen Sekunden."
-                         : "Ohne Gerätecode meldet iOS das Sperren nicht. FocusDrive kann Sperren und App-Wechsel dann nur schätzen und kann sich irren.")
+                    rule("Sperren, andere Apps, App schließen: Die Fahrt läuft immer weiter.", systemImage: "lock.iphone")
                 }
 
                 #if DEBUG

@@ -46,7 +46,7 @@ Sideloadly legt dabei zwei App-IDs bei Apple an: eine für die App und eine für
    Der Eintrag erscheint erst, nachdem Sideloadly die App installiert hat.
 2. **Entwickler vertrauen:** Einstellungen → Allgemein → **VPN und Geräteverwaltung** → unter „Entwickler-App“ deine Apple-ID → **Vertrauen**.
 3. Öffne FocusDrive.
-   - Bei der ersten Fahrt fragt iOS, ob du Mitteilungen erlauben willst: **Erlauben**. Sonst kommen keine Warnungen beim App-Wechsel und keine Ankunfts-Mitteilung.
+   - Bei der ersten Fahrt fragt iOS, ob du Mitteilungen erlauben willst: **Erlauben**. Sonst kommt keine Mitteilung bei der Ankunft.
    - Auf dem Sperrbildschirm fragt iOS einmal, ob es Live Activities von FocusDrive zeigen darf: **Erlauben**.
 
 ## 4. Nach 7 Tagen erneuern
@@ -74,34 +74,20 @@ Grenzen der kostenlosen Apple-ID:
 
 ## Prüfliste für dein iPhone
 
-Diese Dinge lassen sich im Simulator nicht testen. Für Test 5 nimmst du am besten die **Debug-IPA mit Zeitraffer**, für die übrigen Tests reicht die normale App.
+Das solltest du einmal auf dem echten Gerät ausprobieren. Für Test 4 nimmst du am besten die **Debug-IPA mit Zeitraffer**, für die übrigen Tests reicht die normale App.
 
 1. **Erste Fahrt planen.**
    - Start und Ziel wählen. Die Vorschau zeigt eine echte Straßenroute, Kilometer und Dauer.
    - Losfahren und Mitteilungen erlauben.
-2. **Sperren ist erlaubt.**
-   - Während der Fahrt das iPhone sperren und 1–2 Minuten warten.
-   - Erwartet: keine Warnung. Auf dem Sperrbildschirm läuft die Live Activity mit Countdown.
-   - Nach dem Entsperren läuft die Fahrt weiter.
-3. **App-Wechsel warnt.**
-   - Während der Fahrt in eine andere App wechseln.
-   - Erwartet: Nach etwa 1 Sekunde kommt die Mitteilung „Zurück zur Fahrt!“, und die Dynamic Island wird rot mit einem Countdown.
-   - Innerhalb von 30 Sekunden zurückkehren: Die Fahrt läuft weiter.
-4. **App-Wechsel bricht ab.**
-   - Wie Test 3, aber länger als 30 Sekunden wegbleiben.
-   - Erwartet: Mitteilung „Fahrt abgebrochen“. Beim Öffnen zeigt die App „Fahrt abgebrochen“, und du bleibst am Startort.
-5. **Ankunft bei gesperrtem iPhone** (Debug-IPA, Zahnrad → „Zeitraffer 60×“ an).
+2. **Flüssige Fahrt.**
+   - Die Fahrt eine Weile ansehen.
+   - Erwartet: Auto und Karte gleiten gleichmäßig, ohne Stocken. Mit zwei Fingern kannst du zoomen.
+3. **Fahrt läuft immer weiter.**
+   - iPhone einige Minuten sperren, andere Apps benutzen, FocusDrive auch einmal über die App-Übersicht schließen.
+   - Erwartet: keine Warnung, kein Abbruch. Auf dem Sperrbildschirm läuft der Countdown. Beim Öffnen fährt das Auto an der richtigen Stelle weiter.
+4. **Ankunft bei gesperrtem iPhone** (Debug-IPA, Zahnrad → „Zeitraffer 60×“ an).
    - Eine kurze Route wählen, z. B. 20–30 Minuten Fahrzeit, das sind dann 20–30 Sekunden.
    - Losfahren und sofort sperren.
    - Erwartet: Zur Ankunftszeit kommt die Mitteilung „Angekommen in …“, und die Live Activity zeigt „Angekommen in …“.
    - Beim Öffnen erscheint die Bilanz, und das Ziel ist dein neuer Standort.
-6. **Neustart der App.**
-   - Während einer Fahrt die App über die App-Übersicht beenden und innerhalb von 30 Sekunden wieder öffnen.
-   - Erwartet: Die Fahrt läuft weiter, die Position stimmt.
-   - Wartest du länger als 30 Sekunden, gilt sie als abgebrochen.
-7. **Karte und Statistik.** Nach ein paar Fahrten sind alle Routen auf der Karte zu sehen, und die Zahlen in der Statistik stimmen.
-
-Zur Zuverlässigkeit von Test 2 und 3:
-- **Mit Gerätecode** bestätigt iOS das Sperren etwa 10 Sekunden später sicher.
-- **Ohne Gerätecode** entscheidet nur eine Zeit-Heuristik.
-- **Grenzfälle** sind z. B. „erst sperren, dann vom Sperrbildschirm direkt in die Kamera“. Sie sind in der README unter „Sperren oder App-Wechsel“ beschrieben.
+5. **Karte und Statistik.** Nach ein paar Fahrten sind alle Routen auf der Karte zu sehen, und die Zahlen in der Statistik stimmen.
