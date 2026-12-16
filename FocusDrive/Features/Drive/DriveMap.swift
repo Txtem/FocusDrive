@@ -119,9 +119,7 @@ final class DriveMapController: NSObject, MKMapViewDelegate, UIGestureRecognizer
 
         carAnnotationImage.image = carView.image
         carAnnotationImage.sizeToFit()
-        carAnnotationImage.isAccessibilityElement = true
         carAnnotationImage.accessibilityLabel = "Auto"
-        carAnnotationImage.accessibilityIdentifier = "car"
         carAnnotationView.frame = carAnnotationImage.bounds
         carAnnotationView.addSubview(carAnnotationImage)
         carAnnotationView.annotation = carAnnotation
@@ -189,6 +187,9 @@ final class DriveMapController: NSObject, MKMapViewDelegate, UIGestureRecognizer
         mapView.isScrollEnabled = !follow && !isDragging
         carView.isHidden = !follow
         carAnnotationImage.isHidden = follow
+        // Auch für VoiceOver gibt es immer nur ein Auto.
+        carAnnotationImage.isAccessibilityElement = !follow
+        carAnnotationImage.accessibilityIdentifier = follow ? nil : "car"
         // In der Gesamtansicht bewegt sich das Auto kaum, da genügen weniger Bilder.
         displayLink?.preferredFrameRateRange = camera == .overview
             ? CAFrameRateRange(minimum: 15, maximum: 30, preferred: 30)

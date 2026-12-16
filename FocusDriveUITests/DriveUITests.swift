@@ -46,6 +46,7 @@ final class DriveUITests: XCTestCase {
         let car = app.descendants(matching: .any)["car"].firstMatch
         XCTAssertFalse(back.exists, "Beim Folgen braucht es keinen Zurück-Knopf")
         let home = car.frame
+        XCTAssertEqual(home.midX, app.frame.midX, accuracy: 3, "Beim Folgen steht das Auto in der Mitte")
 
         // Karte nach rechts unten ziehen.
         let from = app.coordinate(withNormalizedOffset: CGVector(dx: 0.25, dy: 0.2))
