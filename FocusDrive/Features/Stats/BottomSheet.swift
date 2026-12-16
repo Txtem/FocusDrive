@@ -21,6 +21,8 @@ struct BottomSheet<Header: View, Content: View>: View {
     @Binding var detent: SheetDetent
     /// Höhe des eingeklappten Blatts, damit die Karte darüber passend ausgerichtet werden kann.
     @Binding var collapsedHeight: CGFloat
+    /// Wechselt der Wert, beginnt der Inhalt wieder ganz oben.
+    private let contentID: AnyHashable
     private let header: Header
     private let content: Content
 
@@ -29,11 +31,13 @@ struct BottomSheet<Header: View, Content: View>: View {
     init(
         detent: Binding<SheetDetent>,
         collapsedHeight: Binding<CGFloat>,
+        contentID: AnyHashable,
         @ViewBuilder header: () -> Header,
         @ViewBuilder content: () -> Content
     ) {
         _detent = detent
         _collapsedHeight = collapsedHeight
+        self.contentID = contentID
         self.header = header()
         self.content = content()
     }
@@ -117,6 +121,7 @@ struct BottomSheet<Header: View, Content: View>: View {
                     content
                 }
             }
+            .id(contentID)
             .coordinateSpace(name: Self.scrollSpace)
             .scrollDisabled(detent != .full)
             .scrollIndicators(detent == .full ? .automatic : .hidden)

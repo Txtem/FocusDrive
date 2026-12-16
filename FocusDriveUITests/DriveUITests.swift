@@ -48,13 +48,21 @@ final class DriveUITests: XCTestCase {
         let home = car.frame
 
         // Karte nach rechts unten ziehen.
-        let from = app.coordinate(withNormalizedOffset: CGVector(dx: 0.35, dy: 0.2))
-        let to = app.coordinate(withNormalizedOffset: CGVector(dx: 0.7, dy: 0.3))
+        let from = app.coordinate(withNormalizedOffset: CGVector(dx: 0.25, dy: 0.2))
+        let to = app.coordinate(withNormalizedOffset: CGVector(dx: 0.75, dy: 0.35))
         from.press(forDuration: 0.05, thenDragTo: to, withVelocity: .slow, thenHoldForDuration: 0.3)
         XCTAssertTrue(back.waitForExistence(timeout: 5), "Nach dem Verschieben fehlt der Zurück-Knopf")
+        // ~200 Punkte weit gezogen; das Auto fährt währenddessen ein Stück weiter.
+        let moved = car.frame
+        XCTAssertGreaterThan(moved.midX - home.midX, 100, "Die Karte ist dem Finger nicht gefolgt")
         pause(4)
         snapshot("18-karte-frei-verschoben", app)
-        XCTAssertGreaterThan(car.frame.midX - home.midX, 60, "Die Karte darf nicht zum Auto zurückspringen")
+        let later = car.frame
+        XCTAssertGreaterThan(hypot(later.midX - home.midX, later.midY - home.midY), 60, "Die Karte darf nicht zum Auto zurückspringen")
+
+        // Auch die zweite Bewegung verschiebt die Karte.
+        to.press(forDuration: 0.05, thenDragTo: from, withVelocity: .slow, thenHoldForDuration: 0.3)
+        XCTAssertLessThan(car.frame.midX - later.midX, -100, "Zweites Verschieben wirkt nicht")
 
         back.tap()
         pause(3)

@@ -70,6 +70,11 @@ final class DriveMapController: NSObject, MKMapViewDelegate, UIGestureRecognizer
     private var followDistance: Double
     private let pinch = UIPinchGestureRecognizer()
     private let pan = UIPanGestureRecognizer()
+    /// Läuft, während die Bewegung, die das Folgen beendet hat, noch andauert. Solange die Karte dem Auto folgt,
+    /// verliert MapKit die eigene Wischgeste, deshalb verschiebt die App die Karte bei dieser ersten Bewegung selbst.
+    private var isDragging = false
+    /// Nachlaufen nach dem Loslassen, in Bildschirmpunkten pro Sekunde.
+    private var glide: (velocity: CGPoint, at: Date)?
     private var pinchStartDistance = 0.0
     /// Zuletzt gesetzte Kamerahöhe; 0 = muss neu gesetzt werden.
     private var appliedDistance = 0.0
@@ -128,12 +133,10 @@ final class DriveMapController: NSObject, MKMapViewDelegate, UIGestureRecognizer
         pinch.addTarget(self, action: #selector(pinched))
         pinch.delegate = self
         mapView.addGestureRecognizer(pinch)
-        // Läuft neben der normalen Kartengeste mit und meldet nur, dass verschoben wird.
         pan.addTarget(self, action: #selector(panned))
         pan.maximumNumberOfTouches = 1
         pan.delegate = self
         mapView.addGestureRecognizer(pan)
-        mapView.isScrollEnabled = true
         applyInteraction()
     }
 
@@ -164,6 +167,8 @@ final class DriveMapController: NSObject, MKMapViewDelegate, UIGestureRecognizer
     private func switchTo(_ camera: DriveCamera) {
         guard self.camera != camera else { return }
         self.camera = camera
+        glide = nil
+        if camera != .free { isDragging = false }
         applyInteraction()
         switch camera {
         case .follow:
@@ -181,6 +186,7 @@ final class DriveMapController: NSObject, MKMapViewDelegate, UIGestureRecognizer
     /// Beim Folgen zoomt die App selbst (um das Auto herum), sonst gelten die normalen Gesten.
     private func applyInteraction() {
         mapView.isZoomEnabled = !follow
+        mapView.isScrollEnabled = !follow && !isDragging
         carView.isHidden = !follow
         carAnnotationImage.isHidden = follow
         // In der Gesamtansicht bewegt sich das Auto kaum, da genügen weniger Bilder.
@@ -190,8 +196,52 @@ final class DriveMapController: NSObject, MKMapViewDelegate, UIGestureRecognizer
     }
 
     @objc private func panned(_ gesture: UIPanGestureRecognizer) {
-        guard gesture.state == .began else { return }
-        moveFreely()
+        switch gesture.state {
+        case .began:
+            // Nur aus dem Folgen heraus verschiebt die App selbst, sonst arbeitet die normale Kartengeste.
+            isDragging = follow
+            moveFreely()
+        case .changed where isDragging:
+            drag(by: gesture.translation(in: mapView))
+        case .ended, .cancelled, .failed:
+            guard isDragging else { return }
+            isDragging = false
+            if gesture.state == .ended {
+                glide = (gesture.velocity(in: mapView), .now)
+            }
+            applyInteraction()
+        default:
+            break
+        }
+        gesture.setTranslation(.zero, in: mapView)
+    }
+
+    /// Verschiebt die Karte um so viele Bildschirmpunkte.
+    func drag(by translation: CGPoint) {
+        let scale = mapPointsPerPoint
+        let center = MKMapPoint(mapView.centerCoordinate)
+        let moved = MKMapPoint(
+            x: center.x - Double(translation.x) * scale,
+            y: center.y - Double(translation.y) * scale
+        )
+        mapView.setCenter(moved.coordinate, animated: false)
+    }
+
+    /// Lässt die Karte nach dem Loslassen weich auslaufen, wie bei der normalen Geste.
+    private func continueGlide(at date: Date) {
+        guard let running = glide else { return }
+        let elapsed = min(max(date.timeIntervalSince(running.at), 0), 0.1)
+        guard elapsed > 0 else { return }
+        drag(by: CGPoint(x: running.velocity.x * elapsed, y: running.velocity.y * elapsed))
+        let decay = CGFloat(exp(-elapsed * 4))
+        let velocity = CGPoint(x: running.velocity.x * decay, y: running.velocity.y * decay)
+        glide = hypot(velocity.x, velocity.y) > 10 ? (velocity, date) : nil
+    }
+
+    func gestureRecognizer(_ gestureRecognizer: UIGestureRecognizer, shouldReceive touch: UITouch) -> Bool {
+        // Ein neuer Finger hält die auslaufende Karte an.
+        glide = nil
+        return true
     }
 
     /// Ab jetzt gehört die Karte dem Finger: Sie folgt dem Auto nicht mehr, bis man zurückkehrt.
@@ -209,8 +259,12 @@ final class DriveMapController: NSObject, MKMapViewDelegate, UIGestureRecognizer
     }
 
     @objc private func pinched(_ gesture: UIPinchGestureRecognizer) {
-        if camera == .overview, gesture.state == .began {
-            moveFreely()
+        if gesture.state == .began {
+            if camera == .overview { moveFreely() }
+            if isDragging {
+                isDragging = false
+                applyInteraction()
+            }
         }
         guard follow, transition == nil else { return }
         if gesture.state == .began {
@@ -241,6 +295,7 @@ final class DriveMapController: NSObject, MKMapViewDelegate, UIGestureRecognizer
         drawTraveled(to: position, at: date)
 
         guard follow else {
+            continueGlide(at: date)
             carAnnotation.coordinate = position.coordinate.cl
             carAnnotationImage.transform = rotation
             return

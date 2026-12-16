@@ -65,6 +65,7 @@ final class OverviewStatsUITests: XCTestCase {
         app.buttons["Trivia"].tap()
         let germany = app.buttons["country-DE"]
         XCTAssertTrue(germany.waitForExistence(timeout: 20))
+        XCTAssertTrue(germany.isHittable, "Trivia muss oben beginnen")
         XCTAssertTrue(germany.label.contains("bis Stufe 3"), germany.label)
         XCTAssertEqual(app.staticTexts["triviaSummary"].label, "1 Land besucht")
         pause(1)

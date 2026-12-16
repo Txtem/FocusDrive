@@ -43,7 +43,7 @@ struct StatisticsView: View {
                     .safeAreaPadding(.bottom, mapInset(available: proxy.size.height))
                     .overlay(alignment: .topTrailing) { listButton }
 
-                BottomSheet(detent: $detent, collapsedHeight: $sheetHeight) {
+                BottomSheet(detent: $detent, collapsedHeight: $sheetHeight, contentID: page) {
                     header(distances: distances)
                 } content: {
                     sheetContent(distances: distances)
@@ -282,7 +282,7 @@ struct StatisticsView: View {
             Text(title)
                 .font(.headline)
                 .accessibilityIdentifier(id)
-            Text(hint)
+            Text(detent == .full ? "Zieh nach unten, um die Karte zu sehen." : hint)
                 .font(.subheadline)
                 .foregroundStyle(.secondary)
         }

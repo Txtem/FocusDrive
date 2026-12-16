@@ -86,6 +86,14 @@ final class DriveMapTests: XCTestCase {
         XCTAssertTrue(controller.mapView.isScrollEnabled)
         XCTAssertTrue(controller.mapView.isZoomEnabled)
 
+        // Nach rechts ziehen schiebt die Karte nach rechts, ihre Mitte wandert also nach Westen.
+        let landmark = controller.mapView.centerCoordinate
+        let before = controller.mapView.convert(landmark, toPointTo: controller.mapView)
+        controller.drag(by: CGPoint(x: 80, y: 50))
+        let after = controller.mapView.convert(landmark, toPointTo: controller.mapView)
+        XCTAssertEqual(after.x - before.x, 80, accuracy: 1)
+        XCTAssertEqual(after.y - before.y, 50, accuracy: 1)
+
         let moved = CLLocationCoordinate2D(latitude: 52.5, longitude: 10.2)
         controller.mapView.setCenter(moved, animated: false)
         settle(controller, at: begin.addingTimeInterval(60))
