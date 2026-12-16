@@ -11,8 +11,15 @@ struct PlannerView: View {
     @State private var panelHeight: CGFloat = 0
     @State private var showSettings = false
     @Environment(TripCoordinator.self) private var coordinator
+    @Environment(RouteLibrary.self) private var library
 
     private var records: [TripRecord] { trips.map(\.record) }
+    private var arrived: [Trip] { trips.filter { $0.status == .arrived } }
+    /// Route der letzten Fahrt, solange noch kein neues Ziel gewählt ist.
+    private var lastLine: [CLLocationCoordinate2D] {
+        guard model.destination == nil, let last = arrived.last else { return [] }
+        return library.lines[last.id] ?? []
+    }
     private var canChooseStart: Bool { LocationRule.isStartSelectable(trips: records) }
     private var start: Place? { LocationRule.startForNewTrip(trips: records, chosen: model.chosenStart) }
 
@@ -27,6 +34,7 @@ struct PlannerView: View {
         if let route = model.route, let first = route.coordinates.first, let last = route.coordinates.last {
             key.append(contentsOf: [first, last, Coordinate(latitude: Double(route.coordinates.count), longitude: 0)])
         }
+        if let first = lastLine.first { key.append(Coordinate(first)) }
         return key
     }
 
@@ -73,6 +81,9 @@ struct PlannerView: View {
         .task(id: routeKey) {
             await model.loadRoute(from: start, to: model.destination)
         }
+        .task(id: arrived.map(\.id)) {
+            await library.loadLines(of: arrived)
+        }
         .onChange(of: frameKey, initial: true) {
             frameContent()
         }
@@ -82,6 +93,13 @@ struct PlannerView: View {
     private var map: some View {
         MapReader { proxy in
             Map(position: $camera, interactionModes: [.pan, .zoom]) {
+                // Frühere Fahrten, zurückhaltend im Hintergrund.
+                ForEach(arrived, id: \.id) { trip in
+                    if let line = library.lines[trip.id] {
+                        MapPolyline(coordinates: line)
+                            .stroke(Theme.route.opacity(0.4), style: StrokeStyle(lineWidth: 3.5, lineCap: .round, lineJoin: .round))
+                    }
+                }
                 if !model.routeLine.isEmpty {
                     MapPolyline(coordinates: model.routeLine)
                         .stroke(Theme.route, style: StrokeStyle(lineWidth: 6, lineCap: .round, lineJoin: .round))
@@ -281,6 +299,7 @@ struct PlannerView: View {
         var coordinates = model.route?.coordinates ?? []
         if let start { coordinates.append(start.coordinate) }
         if let destination = model.destination { coordinates.append(destination.coordinate) }
+        coordinates.append(contentsOf: lastLine.map { Coordinate($0) })
         guard let rect = MapGeometry.rect(for: coordinates) else { return }
         withAnimation(.easeInOut(duration: 0.7)) {
             camera = .rect(rect)

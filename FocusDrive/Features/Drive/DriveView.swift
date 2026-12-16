@@ -9,7 +9,7 @@ struct DriveView: View {
     @Environment(\.scenePhase) private var scenePhase
     @State private var geometry: RouteGeometry
     @State private var now = Date.now
-    @State private var follow = true
+    @State private var camera = DriveCamera.follow
     @State private var panelHeight: CGFloat = 0
     @State private var confirmAbort = false
 
@@ -29,7 +29,7 @@ struct DriveView: View {
                 geometry: geometry,
                 clock: clock,
                 destination: trip.destination,
-                follow: follow,
+                camera: $camera,
                 bottomInset: panelHeight
             )
             .ignoresSafeArea()
@@ -42,7 +42,7 @@ struct DriveView: View {
                 }
         }
         .onPreferenceChange(PanelHeightKey.self) { panelHeight = $0 }
-        .overlay(alignment: .topTrailing) { cameraToggle }
+        .overlay(alignment: .top) { cameraButtons }
         .onReceive(ticker) { date in
             tick(date)
         }
@@ -125,20 +125,42 @@ struct DriveView: View {
         .panelStyle()
     }
 
-    private var cameraToggle: some View {
-        Button {
-            follow.toggle()
-        } label: {
-            Image(systemName: follow ? "map.fill" : "location.north.line.fill")
-                .font(.title3.weight(.semibold))
-                .foregroundStyle(Theme.route)
-                .frame(width: 50, height: 50)
-                .background(.regularMaterial, in: Circle())
-                .overlay(Circle().strokeBorder(Theme.panelStroke))
+    private var cameraButtons: some View {
+        ZStack {
+            if camera != .follow {
+                Button {
+                    camera = .follow
+                } label: {
+                    Label("Zurück zum Auto", systemImage: "car.fill")
+                        .font(.headline)
+                        .foregroundStyle(.black)
+                        .padding(.horizontal, 18)
+                        .frame(height: 50)
+                        .background(Theme.route, in: Capsule())
+                        .shadow(color: .black.opacity(0.35), radius: 8, y: 2)
+                }
+                .accessibilityIdentifier("returnToCarButton")
+                .transition(.move(edge: .top).combined(with: .opacity))
+            }
+            if camera != .overview {
+                Button {
+                    camera = .overview
+                } label: {
+                    Image(systemName: "map.fill")
+                        .font(.title3.weight(.semibold))
+                        .foregroundStyle(Theme.route)
+                        .frame(width: 50, height: 50)
+                        .background(.regularMaterial, in: Circle())
+                        .overlay(Circle().strokeBorder(Theme.panelStroke))
+                }
+                .accessibilityLabel("Ganze Route")
+                .accessibilityIdentifier("overviewButton")
+                .frame(maxWidth: .infinity, alignment: .trailing)
+            }
         }
-        .accessibilityLabel(follow ? "Gesamtansicht" : "Auto folgen")
-        .accessibilityIdentifier("cameraToggle")
-        .padding(.trailing, 16)
+        .frame(maxWidth: .infinity)
+        .animation(.snappy, value: camera)
+        .padding(.horizontal, 16)
         .padding(.top, 8)
     }
 

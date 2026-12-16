@@ -1,44 +1,38 @@
 import Charts
-import SwiftData
 import SwiftUI
 
-struct StatsView: View {
-    @Query(sort: \Trip.startedAt) private var trips: [Trip]
+/// Zahlen und Diagramme im hochziehbaren Blatt.
+struct StatsContent: View {
+    let records: [TripRecord]
     @State private var period: StatsPeriod = .day
 
     var body: some View {
-        let records = trips.map(\.record)
         let summary = Stats.summary(trips: records, now: .now, calendar: .current)
 
-        NavigationStack {
-            ScrollView {
-                if summary.arrivedCount + summary.abortedCount == 0 {
-                    ContentUnavailableView(
-                        "Noch keine Statistik",
-                        systemImage: "chart.bar",
-                        description: Text("Nach deiner ersten Fahrt siehst du hier Fokuszeit, Kilometer und Serien.")
-                    )
-                    .padding(.top, 80)
-                } else {
-                    VStack(spacing: 14) {
-                        LazyVGrid(columns: [GridItem(.flexible(), spacing: 12), GridItem(.flexible(), spacing: 12)], spacing: 12) {
-                            StatTile(title: "Fokuszeit", value: Format.duration(summary.totalFocus), systemImage: "timer", id: "statFocus")
-                            StatTile(title: "Kilometer", value: Format.distance(summary.totalDistance), systemImage: "road.lanes", id: "statDistance")
-                            StatTile(title: "Fahrten", value: "\(summary.arrivedCount)", systemImage: "car.fill", id: "statTrips")
-                            StatTile(title: "Besuchte Orte", value: "\(summary.placesVisited)", systemImage: "mappin.and.ellipse", id: "statPlaces")
-                        }
-
-                        streakCard(summary)
-                        FocusChartCard(trips: records, period: $period)
-                        if let longest = summary.longestTrip {
-                            longestTripCard(longest)
-                        }
-                        abortCard(summary)
-                    }
-                    .padding(16)
+        if summary.arrivedCount + summary.abortedCount == 0 {
+            ContentUnavailableView(
+                "Noch keine Statistik",
+                systemImage: "chart.bar",
+                description: Text("Nach deiner ersten Fahrt siehst du hier Fokuszeit, Kilometer und Serien.")
+            )
+            .padding(.top, 40)
+        } else {
+            VStack(spacing: 14) {
+                LazyVGrid(columns: [GridItem(.flexible(), spacing: 12), GridItem(.flexible(), spacing: 12)], spacing: 12) {
+                    StatTile(title: "Fokuszeit", value: Format.duration(summary.totalFocus), systemImage: "timer", id: "statFocus")
+                    StatTile(title: "Kilometer", value: Format.distance(summary.totalDistance), systemImage: "road.lanes", id: "statDistance")
+                    StatTile(title: "Fahrten", value: "\(summary.arrivedCount)", systemImage: "car.fill", id: "statTrips")
+                    StatTile(title: "Besuchte Orte", value: "\(summary.placesVisited)", systemImage: "mappin.and.ellipse", id: "statPlaces")
                 }
+
+                streakCard(summary)
+                FocusChartCard(trips: records, period: $period)
+                if let longest = summary.longestTrip {
+                    longestTripCard(longest)
+                }
+                abortCard(summary)
             }
-            .navigationTitle("Statistik")
+            .padding(16)
         }
     }
 

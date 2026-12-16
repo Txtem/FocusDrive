@@ -37,6 +37,7 @@ open FocusDrive.xcodeproj
 | `FocusDriveTests` | Unit-Tests |
 | `FocusDriveUITests` | UI-Tests mit Screenshots |
 | `Tools/make_icon.ps1` | Erzeugt das App-Icon (PowerShell, System.Drawing) |
+| `Tools/make_countries.js` | Erzeugt `countries.bin` (Ländergrenzen) aus Natural Earth |
 
 ## Live Activity
 
@@ -55,3 +56,9 @@ Eine Fahrt endet nur durch Ankunft oder Abbruch von Hand. Sperren, App-Wechsel u
 ## Flüssige Fahrt
 
 `DriveMap` berechnet Auto und Kamera bei jedem Bild (bis zu 60-mal pro Sekunde) aus der Uhrzeit. `DriveMapTests` prüft, dass die Schritte von Bild zu Bild gleich groß sind.
+
+## Trivia
+
+`CountryAtlas` ordnet die gespeicherten Routen offline den Ländern zu. Stücke unter 2 km zählen nicht als Besuch (außer in Kleinstaaten), weil die vereinfachten Grenzen an Flüssen um einige Hundert Meter abweichen können. Es zählen nur Fahrten, die angekommen sind.
+
+Die Grenzen stammen von [Natural Earth](https://www.naturalearthdata.com) (gemeinfrei, deutsche Sichtweise `ne_10m_admin_0_countries_deu`). Neu erzeugen: `node Tools/make_countries.js <geojson> FocusDrive/Resources/countries.bin 400`.

@@ -1,6 +1,16 @@
 import MapKit
 import SwiftUI
 
+/// Was die Karte während der Fahrt zeigt.
+enum DriveCamera {
+    /// Das Auto bleibt in der Mitte.
+    case follow
+    /// Die ganze Route.
+    case overview
+    /// Frei verschoben, die Karte bleibt, wo sie ist.
+    case free
+}
+
 /// Karte der laufenden Fahrt. Auto und Kamera werden bei jedem Bild neu aus der Uhrzeit berechnet,
 /// dadurch gleitet die Fahrt gleichmäßig. (Die Kamera-Animationen von MapKit bremsen am Ende ab
 /// und ergeben aneinandergereiht ein Ruckeln.)
@@ -8,7 +18,7 @@ struct DriveMap: UIViewRepresentable {
     let geometry: RouteGeometry
     let clock: TripClock
     let destination: Place
-    let follow: Bool
+    @Binding var camera: DriveCamera
     /// Höhe des Panels, das unten über der Karte liegt.
     let bottomInset: CGFloat
 
@@ -22,7 +32,8 @@ struct DriveMap: UIViewRepresentable {
     }
 
     func updateUIView(_ uiView: MKMapView, context: Context) {
-        context.coordinator.update(follow: follow, bottomInset: bottomInset)
+        context.coordinator.onFree = { camera = .free }
+        context.coordinator.update(camera: camera, bottomInset: bottomInset)
     }
 
     static func dismantleUIView(_ uiView: MKMapView, coordinator: DriveMapController) {
@@ -31,9 +42,17 @@ struct DriveMap: UIViewRepresentable {
 }
 
 @MainActor
-final class DriveMapController: NSObject, MKMapViewDelegate {
+final class DriveMapController: NSObject, MKMapViewDelegate, UIGestureRecognizerDelegate {
     let mapView = MKMapView()
+    /// Auto beim Folgen: steht fest auf dem Bildschirm, die Karte gleitet darunter.
     let carView = UIImageView()
+    /// Auto sonst: hängt an der Karte, damit es beim Verschieben nicht verrutscht.
+    private let carAnnotation = MKPointAnnotation()
+    private let carAnnotationView = MKAnnotationView()
+    private let carAnnotationImage = UIImageView()
+
+    /// Wird aufgerufen, sobald die Karte von Hand verschoben wird.
+    var onFree: () -> Void = {}
 
     private let geometry: RouteGeometry
     private let clock: TripClock
@@ -43,12 +62,14 @@ final class DriveMapController: NSObject, MKMapViewDelegate {
     private var traveledAt = Date.distantPast
 
     private var displayLink: CADisplayLink?
-    private var follow = true
+    private(set) var camera = DriveCamera.follow
+    private var follow: Bool { camera == .follow }
     private var bottomInset: CGFloat = 0
 
     /// Kamerahöhe beim Folgen in Metern, per Zwei-Finger-Zoom änderbar.
     private var followDistance: Double
     private let pinch = UIPinchGestureRecognizer()
+    private let pan = UIPanGestureRecognizer()
     private var pinchStartDistance = 0.0
     /// Zuletzt gesetzte Kamerahöhe; 0 = muss neu gesetzt werden.
     private var appliedDistance = 0.0
@@ -91,8 +112,28 @@ final class DriveMapController: NSObject, MKMapViewDelegate {
         carView.accessibilityIdentifier = "car"
         mapView.addSubview(carView)
 
+        carAnnotationImage.image = carView.image
+        carAnnotationImage.sizeToFit()
+        carAnnotationImage.isAccessibilityElement = true
+        carAnnotationImage.accessibilityLabel = "Auto"
+        carAnnotationImage.accessibilityIdentifier = "car"
+        carAnnotationView.frame = carAnnotationImage.bounds
+        carAnnotationView.addSubview(carAnnotationImage)
+        carAnnotationView.annotation = carAnnotation
+        carAnnotationView.displayPriority = .required
+        carAnnotationView.zPriority = .max
+        carAnnotation.coordinate = geometry.position(atFraction: 0).coordinate.cl
+        mapView.addAnnotation(carAnnotation)
+
         pinch.addTarget(self, action: #selector(pinched))
+        pinch.delegate = self
         mapView.addGestureRecognizer(pinch)
+        // Läuft neben der normalen Kartengeste mit und meldet nur, dass verschoben wird.
+        pan.addTarget(self, action: #selector(panned))
+        pan.maximumNumberOfTouches = 1
+        pan.delegate = self
+        mapView.addGestureRecognizer(pan)
+        mapView.isScrollEnabled = true
         applyInteraction()
     }
 
@@ -112,35 +153,65 @@ final class DriveMapController: NSObject, MKMapViewDelegate {
         displayLink = nil
     }
 
-    func update(follow: Bool, bottomInset: CGFloat) {
+    func update(camera: DriveCamera, bottomInset: CGFloat) {
         if self.bottomInset != bottomInset {
             self.bottomInset = bottomInset
             mapView.layoutMargins.bottom = bottomInset
         }
-        guard self.follow != follow else { return }
-        self.follow = follow
+        switchTo(camera)
+    }
+
+    private func switchTo(_ camera: DriveCamera) {
+        guard self.camera != camera else { return }
+        self.camera = camera
         applyInteraction()
-        if follow {
+        switch camera {
+        case .follow:
             transition = (MKMapPoint(mapView.centerCoordinate), mapView.camera.centerCoordinateDistance, .now)
-        } else {
+        case .overview:
             transition = nil
             appliedDistance = 0
             showWholeRoute()
+        case .free:
+            transition = nil
+            appliedDistance = 0
         }
     }
 
-    /// Beim Folgen steuert die App die Karte allein, sonst gelten die normalen Gesten.
+    /// Beim Folgen zoomt die App selbst (um das Auto herum), sonst gelten die normalen Gesten.
     private func applyInteraction() {
-        mapView.isScrollEnabled = !follow
         mapView.isZoomEnabled = !follow
-        pinch.isEnabled = follow
+        carView.isHidden = !follow
+        carAnnotationImage.isHidden = follow
         // In der Gesamtansicht bewegt sich das Auto kaum, da genügen weniger Bilder.
-        displayLink?.preferredFrameRateRange = follow
-            ? CAFrameRateRange(minimum: 30, maximum: 60, preferred: 60)
-            : CAFrameRateRange(minimum: 15, maximum: 30, preferred: 30)
+        displayLink?.preferredFrameRateRange = camera == .overview
+            ? CAFrameRateRange(minimum: 15, maximum: 30, preferred: 30)
+            : CAFrameRateRange(minimum: 30, maximum: 60, preferred: 60)
+    }
+
+    @objc private func panned(_ gesture: UIPanGestureRecognizer) {
+        guard gesture.state == .began else { return }
+        moveFreely()
+    }
+
+    /// Ab jetzt gehört die Karte dem Finger: Sie folgt dem Auto nicht mehr, bis man zurückkehrt.
+    func moveFreely() {
+        guard camera != .free else { return }
+        switchTo(.free)
+        onFree()
+    }
+
+    func gestureRecognizer(
+        _ gestureRecognizer: UIGestureRecognizer,
+        shouldRecognizeSimultaneouslyWith other: UIGestureRecognizer
+    ) -> Bool {
+        true
     }
 
     @objc private func pinched(_ gesture: UIPinchGestureRecognizer) {
+        if camera == .overview, gesture.state == .began {
+            moveFreely()
+        }
         guard follow, transition == nil else { return }
         if gesture.state == .began {
             pinchStartDistance = followDistance
@@ -166,17 +237,21 @@ final class DriveMapController: NSObject, MKMapViewDelegate {
     func advance(to date: Date) {
         guard mapView.bounds.width > 0, mapView.bounds.height > 0 else { return }
         let position = geometry.position(atFraction: clock.fraction(at: date))
-        if follow {
-            moveCamera(to: position.coordinate, at: date)
+        let rotation = CGAffineTransform(rotationAngle: CGFloat(position.heading * .pi / 180))
+        drawTraveled(to: position, at: date)
+
+        guard follow else {
+            carAnnotation.coordinate = position.coordinate.cl
+            carAnnotationImage.transform = rotation
+            return
         }
 
+        moveCamera(to: position.coordinate, at: date)
         let point = mapView.convert(position.coordinate.cl, toPointTo: mapView)
         // Beim Folgen steht das Auto exakt still, Rundungsfehler würden es zittern lassen.
-        let settled = follow && transition == nil && hypot(point.x - focus.x, point.y - focus.y) < 1
+        let settled = transition == nil && hypot(point.x - focus.x, point.y - focus.y) < 1
         carView.center = settled ? focus : point
-        carView.transform = CGAffineTransform(rotationAngle: CGFloat(position.heading * .pi / 180))
-
-        drawTraveled(to: position, at: date)
+        carView.transform = rotation
     }
 
     /// Mitte des sichtbaren Bereichs zwischen Statusleiste und Panel.
@@ -267,6 +342,7 @@ final class DriveMapController: NSObject, MKMapViewDelegate {
     }
 
     func mapView(_ mapView: MKMapView, viewFor annotation: MKAnnotation) -> MKAnnotationView? {
+        if annotation === carAnnotation { return carAnnotationView }
         let view = MKMarkerAnnotationView(annotation: annotation, reuseIdentifier: nil)
         view.markerTintColor = UIColor(Theme.route)
         view.glyphImage = UIImage(systemName: "flag.checkered")

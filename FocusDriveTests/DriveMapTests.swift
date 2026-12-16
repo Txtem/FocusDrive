@@ -30,7 +30,7 @@ final class DriveMapTests: XCTestCase {
         window.isHidden = false
         controller.mapView.frame = host.view.bounds
         host.view.addSubview(controller.mapView)
-        controller.update(follow: true, bottomInset: 330)
+        controller.update(camera: .follow, bottomInset: 330)
         host.view.layoutIfNeeded()
         return controller
     }
@@ -71,5 +71,37 @@ final class DriveMapTests: XCTestCase {
             XCTAssertEqual(controller.carView.center, controller.focus)
         }
         XCTAssertLessThan(controller.focus.y, controller.mapView.bounds.midY, "Das Panel verdeckt sonst das Auto")
+    }
+
+    func testFreelyMovedMapStaysWhereItIs() throws {
+        let controller = try makeController()
+        let begin = t0.addingTimeInterval(600)
+        settle(controller, at: begin)
+
+        var reported = false
+        controller.onFree = { reported = true }
+        controller.moveFreely()
+        XCTAssertTrue(reported, "Die Oberfläche muss den Zurück-Knopf zeigen")
+        XCTAssertEqual(controller.camera, .free)
+        XCTAssertTrue(controller.mapView.isScrollEnabled)
+        XCTAssertTrue(controller.mapView.isZoomEnabled)
+
+        let moved = CLLocationCoordinate2D(latitude: 52.5, longitude: 10.2)
+        controller.mapView.setCenter(moved, animated: false)
+        settle(controller, at: begin.addingTimeInterval(60))
+        XCTAssertEqual(controller.mapView.centerCoordinate.latitude, 52.5, accuracy: 0.001)
+        XCTAssertEqual(controller.mapView.centerCoordinate.longitude, 10.2, accuracy: 0.001)
+
+        // Zurück zum Auto.
+        controller.update(camera: .follow, bottomInset: 330)
+        for _ in 0..<30 {
+            controller.advance(to: Date())
+            RunLoop.current.run(until: Date().addingTimeInterval(0.05))
+        }
+        let later = begin.addingTimeInterval(120)
+        settle(controller, at: later)
+        XCTAssertFalse(controller.carView.isHidden)
+        XCTAssertEqual(controller.carView.center, controller.focus)
+        XCTAssertEqual(controller.mapView.centerCoordinate.longitude, 10, accuracy: 0.001)
     }
 }

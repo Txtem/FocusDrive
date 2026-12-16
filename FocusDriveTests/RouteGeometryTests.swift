@@ -47,15 +47,21 @@ final class RouteGeometryTests: XCTestCase {
         XCTAssertEqual(geometry.position(atFraction: 0.25).heading, 90, accuracy: 0.5)
     }
 
-    func testHeadingLooksAheadAcrossCorners() {
-        // 1 km nach Osten, dann 1 km nach Norden. Kurz vor der Ecke zeigt die Richtung schon nach Nordosten.
+    /// Das Auto schaut immer in Richtung der aktuellen Straße und lenkt erst in der Kurve ein.
+    func testCarTurnsInTheCornerNotBefore() {
+        // 1 km nach Osten, dann 1 km nach Norden.
         let corner = c(0, 0.009)
         let geometry = RouteGeometry([c(0, 0), corner, c(0.009, 0.009)])
-        let beforeCorner = geometry.position(atDistance: Geo.distance(c(0, 0), corner) - 40)
-        XCTAssertGreaterThan(beforeCorner.heading, 5)
-        XCTAssertLessThan(beforeCorner.heading, 85)
-        let atEnd = geometry.position(atFraction: 1)
-        XCTAssertEqual(atEnd.heading, 0, accuracy: 0.5, "Am Ziel zeigt das Auto in Richtung des letzten Stücks")
+        let cornerDistance = Geo.distance(c(0, 0), corner)
+        for before in [400.0, 80, 20, 5, 1, 0.1] {
+            XCTAssertEqual(geometry.position(atDistance: cornerDistance - before).heading, 90, accuracy: 0.5, "\(before) m vor der Kurve")
+        }
+        let turning = geometry.position(atDistance: cornerDistance + 5).heading
+        XCTAssertGreaterThan(turning, 10)
+        XCTAssertLessThan(turning, 80)
+        XCTAssertEqual(geometry.position(atDistance: cornerDistance + 11).heading, 0, accuracy: 0.5)
+        XCTAssertEqual(geometry.position(atFraction: 1).heading, 0, accuracy: 0.5)
+        XCTAssertEqual(geometry.position(atFraction: 0).heading, 90, accuracy: 0.5, "Auch am Start stimmt die Richtung")
     }
 
     func testSplitMeetsAtTheCar() {

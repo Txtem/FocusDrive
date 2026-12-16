@@ -5,6 +5,7 @@ import SwiftUI
 struct FocusDriveApp: App {
     private let container: ModelContainer
     @State private var coordinator: TripCoordinator
+    @State private var library = RouteLibrary()
 
     init() {
         // SwiftData legt den Ordner zwar selbst an, protokolliert beim ersten Start aber Fehler, wenn er fehlt.
@@ -30,6 +31,7 @@ struct FocusDriveApp: App {
         }
         .modelContainer(container)
         .environment(coordinator)
+        .environment(library)
     }
 }
 
@@ -46,7 +48,6 @@ struct RootView: View {
 
     enum AppTab: Hashable {
         case drive
-        case map
         case stats
     }
 
@@ -62,10 +63,7 @@ struct RootView: View {
                     PlannerView()
                         .tabItem { Label("Fahren", systemImage: "car.fill") }
                         .tag(AppTab.drive)
-                    OverviewMapView()
-                        .tabItem { Label("Karte", systemImage: "map.fill") }
-                        .tag(AppTab.map)
-                    StatsView()
+                    StatisticsView()
                         .tabItem { Label("Statistik", systemImage: "chart.bar.fill") }
                         .tag(AppTab.stats)
                 }

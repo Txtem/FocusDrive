@@ -1,6 +1,6 @@
 import XCTest
 
-/// Gesamtkarte und Statistik mit Beispielfahrten (echte Routen, im Debug-Build angelegt).
+/// Gesamtkarte, hochziehbare Statistik und Trivia mit Beispielfahrten (echte Routen, im Debug-Build angelegt).
 final class OverviewStatsUITests: XCTestCase {
     override func setUp() {
         continueAfterFailure = false
@@ -18,7 +18,7 @@ final class OverviewStatsUITests: XCTestCase {
         pause(2)
         snapshot("20-fahren-nach-beispielfahrten", app)
 
-        app.tabBars.buttons["Karte"].tap()
+        app.tabBars.buttons["Statistik"].tap()
         XCTAssertTrue(app.staticTexts["overviewSummary"].waitForExistence(timeout: 10))
         pause(4)
         snapshot("21-gesamtkarte", app)
@@ -35,7 +35,12 @@ final class OverviewStatsUITests: XCTestCase {
         pause(3)
         snapshot("23-route-details", app)
 
-        app.tabBars.buttons["Statistik"].tap()
+        // Halb, dann ganz hochziehen.
+        let handle = app.buttons["sheetHandle"]
+        handle.tap()
+        pause(1)
+        snapshot("24-statistik-halb", app)
+        drag(handle, toHeight: 0.1, app)
         let tripsTile = app.staticTexts["statTrips"]
         XCTAssertTrue(tripsTile.waitForExistence(timeout: 10))
         XCTAssertEqual(tripsTile.label, "6")
@@ -43,17 +48,45 @@ final class OverviewStatsUITests: XCTestCase {
         XCTAssertEqual(app.staticTexts["currentStreak"].label, "2 Tage")
         XCTAssertEqual(app.staticTexts["longestStreak"].label, "3 Tage")
         pause(1)
-        snapshot("24-statistik-tage", app)
+        XCTAssertLessThan(handle.frame.minY, app.frame.height * 0.12, "Die Statistik füllt nicht den ganzen Bildschirm")
+        snapshot("25-statistik-ganz", app)
 
         app.buttons["Woche"].tap()
         pause(1)
-        snapshot("25-statistik-wochen", app)
+        snapshot("26-statistik-wochen", app)
 
         app.buttons["Tag"].tap()
         app.swipeUp()
         pause(1)
         XCTAssertEqual(app.staticTexts["abortRate"].label, "14 %")
-        snapshot("26-statistik-unten", app)
+        snapshot("27-statistik-unten", app)
+
+        // Trivia: alle Beispielfahrten liegen in Deutschland, zusammen über 500 km.
+        app.buttons["Trivia"].tap()
+        let germany = app.buttons["country-DE"]
+        XCTAssertTrue(germany.waitForExistence(timeout: 20))
+        XCTAssertTrue(germany.label.contains("bis Stufe 3"), germany.label)
+        XCTAssertEqual(app.staticTexts["triviaSummary"].label, "1 Land besucht")
+        pause(1)
+        snapshot("28-trivia-liste", app)
+
+        germany.tap()
+        let title = app.staticTexts["countryTitle"]
+        XCTAssertTrue(title.waitForExistence(timeout: 5))
+        XCTAssertEqual(title.label, "Deutschland")
+        pause(4)
+        snapshot("29-trivia-karte", app)
+        XCTAssertTrue(app.buttons["ring-DE"].exists, "Ring fehlt auf der Karte")
+    }
+
+    private func drag(_ element: XCUIElement, toHeight height: CGFloat, _ app: XCUIApplication) {
+        element.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).press(
+            forDuration: 0.05,
+            thenDragTo: app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: height)),
+            withVelocity: .default,
+            thenHoldForDuration: 0.1
+        )
+        pause(1)
     }
 
     private func pause(_ seconds: TimeInterval) {

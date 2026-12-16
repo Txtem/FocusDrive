@@ -81,7 +81,8 @@ Das solltest du einmal auf dem echten Gerät ausprobieren. Für Test 4 nimmst du
    - Losfahren und Mitteilungen erlauben.
 2. **Flüssige Fahrt.**
    - Die Fahrt eine Weile ansehen.
-   - Erwartet: Auto und Karte gleiten gleichmäßig, ohne Stocken. Mit zwei Fingern kannst du zoomen.
+   - Erwartet: Auto und Karte gleiten gleichmäßig, ohne Stocken. Das Auto lenkt erst in der Kurve ein, nicht schon davor. Mit zwei Fingern kannst du zoomen.
+   - Die Karte mit einem Finger verschieben. Sie bleibt, wo du sie loslässt. „Zurück zum Auto“ oben bringt dich zurück.
 3. **Fahrt läuft immer weiter.**
    - iPhone einige Minuten sperren, andere Apps benutzen, FocusDrive auch einmal über die App-Übersicht schließen.
    - Erwartet: keine Warnung, kein Abbruch. Auf dem Sperrbildschirm läuft der Countdown. Beim Öffnen fährt das Auto an der richtigen Stelle weiter.
@@ -90,4 +91,7 @@ Das solltest du einmal auf dem echten Gerät ausprobieren. Für Test 4 nimmst du
    - Losfahren und sofort sperren.
    - Erwartet: Zur Ankunftszeit kommt die Mitteilung „Angekommen in …“, und die Live Activity zeigt „Angekommen in …“.
    - Beim Öffnen erscheint die Bilanz, und das Ziel ist dein neuer Standort.
-5. **Karte und Statistik.** Nach ein paar Fahrten sind alle Routen auf der Karte zu sehen, und die Zahlen in der Statistik stimmen.
+5. **Statistik und Trivia.**
+   - Nach ein paar Fahrten sind alle Routen unter „Statistik“ und blasser unter „Fahren“ zu sehen.
+   - Das Blatt unten lässt sich hochziehen, bis es den ganzen Bildschirm füllt, und wieder herunterziehen.
+   - Unter „Trivia“ hat jedes Land einen Ring. Auf der Karte sind besuchte Länder gelb, beim Heranzoomen erscheinen die Ringe.

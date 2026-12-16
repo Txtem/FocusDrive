@@ -16,8 +16,8 @@ struct RouteGeometry {
     /// `cumulative[i]` = Strecke vom Start bis Punkt i in Metern.
     let cumulative: [Double]
 
-    /// Vorausschau für die Fahrtrichtung, damit kleine Zacken der Polyline das Auto nicht zittern lassen.
-    static let headingLookahead: Double = 80
+    /// So viele Meter nach einem Knick ist das Auto fertig eingelenkt. Es dreht sich nie schon vor der Kurve.
+    static let turningLength: Double = 10
 
     init(_ coordinates: [Coordinate]) {
         self.coordinates = coordinates
@@ -86,17 +86,15 @@ struct RouteGeometry {
         return (point, low)
     }
 
+    /// Richtung der Straße, auf der das Auto gerade ist: vom Punkt kurz hinter dem Auto bis zum Auto.
     private func heading(atDistance d: Double) -> Double {
-        let lookahead = min(Self.headingLookahead, length)
-        let from = d + lookahead <= length ? d : length - lookahead
-        let to = from + lookahead
-        let a = locate(from).0
-        let b = locate(to).0
-        if a != b {
-            return Geo.bearing(a, b)
+        let current = locate(d).0
+        let behind = locate(max(0, d - Self.turningLength)).0
+        if Geo.distance(behind, current) > 0.01 {
+            return Geo.bearing(behind, current)
         }
-        // Fallback: Richtung des Segments, auf dem das Auto steht.
-        let index = locate(d).1
-        return Geo.bearing(coordinates[index], coordinates[index + 1])
+        // Ganz am Anfang: Richtung des ersten Stücks mit Länge.
+        let index = cumulative.firstIndex { $0 > d } ?? coordinates.count - 1
+        return Geo.bearing(coordinates[index - 1], coordinates[index])
     }
 }

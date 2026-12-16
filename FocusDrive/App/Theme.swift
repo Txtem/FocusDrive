@@ -7,6 +7,17 @@ enum Theme {
     static let start = Palette.start
     static let warning = Palette.warning
     static let panelStroke = Color.white.opacity(0.08)
+    /// Hintergrund des hochgezogenen Blatts.
+    static let sheet = Color(red: 0.075, green: 0.075, blue: 0.085)
+
+    /// Ein Gelbton je Länder-Stufe: je höher, desto heller.
+    static func level(_ level: CountryLevel) -> Color {
+        switch level {
+        case .visited: return Color(red: 0.72, green: 0.49, blue: 0.06)
+        case .explorer: return Color(red: 1.0, green: 0.75, blue: 0.16)
+        case .expert: return Color(red: 1.0, green: 0.93, blue: 0.50)
+        }
+    }
 }
 
 /// Gemeinsamer Kartenstil für die schwebenden Panels über der Karte.

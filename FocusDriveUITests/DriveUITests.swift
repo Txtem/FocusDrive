@@ -16,9 +16,10 @@ final class DriveUITests: XCTestCase {
         pause(2)
         snapshot("10-fahrt-auto-folgen", app)
 
-        app.buttons["cameraToggle"].tap()
+        app.buttons["overviewButton"].tap()
         pause(2)
         snapshot("11-fahrt-gesamtansicht", app)
+        XCTAssertTrue(app.buttons["returnToCarButton"].exists)
 
         let title = app.staticTexts["resultTitle"]
         XCTAssertTrue(title.waitForExistence(timeout: 180), "Ankunft wurde nicht angezeigt")
@@ -33,6 +34,34 @@ final class DriveUITests: XCTestCase {
         XCTAssertFalse(app.buttons["changeStartButton"].exists, "Der Start darf nicht mehr frei wählbar sein")
         pause(2)
         snapshot("13-neuer-standort-hamburg", app)
+    }
+
+    func testMapMovesFreelyAndReturnsToTheCar() {
+        let app = launch(extra: [])
+        startDemoTrip(app)
+        XCTAssertTrue(app.staticTexts["remainingTime"].waitForExistence(timeout: 10))
+        pause(3)
+
+        let back = app.buttons["returnToCarButton"]
+        let car = app.descendants(matching: .any)["car"].firstMatch
+        XCTAssertFalse(back.exists, "Beim Folgen braucht es keinen Zurück-Knopf")
+        let home = car.frame
+
+        // Karte nach rechts unten ziehen.
+        let from = app.coordinate(withNormalizedOffset: CGVector(dx: 0.35, dy: 0.2))
+        let to = app.coordinate(withNormalizedOffset: CGVector(dx: 0.7, dy: 0.3))
+        from.press(forDuration: 0.05, thenDragTo: to, withVelocity: .slow, thenHoldForDuration: 0.3)
+        XCTAssertTrue(back.waitForExistence(timeout: 5), "Nach dem Verschieben fehlt der Zurück-Knopf")
+        pause(4)
+        snapshot("18-karte-frei-verschoben", app)
+        XCTAssertGreaterThan(car.frame.midX - home.midX, 60, "Die Karte darf nicht zum Auto zurückspringen")
+
+        back.tap()
+        pause(3)
+        snapshot("19-zurueck-beim-auto", app)
+        XCTAssertFalse(back.exists)
+        XCTAssertEqual(car.frame.midX, home.midX, accuracy: 3)
+        XCTAssertEqual(car.frame.midY, home.midY, accuracy: 3)
     }
 
     func testAbortKeepsMeAtTheStart() {
