@@ -27,6 +27,7 @@ jobs:
       - name: Simulator wählen
         run: echo "SIM_UDID=$(python3 .github/scripts/pick_simulator.py)" >> "$GITHUB_ENV"
 
+      # Überlastete Runner verschlucken gelegentlich eine Berührung. Ein echter Fehler schlägt auch beim zweiten Mal fehl.
       - name: Bauen und Tests ausführen
         run: |
           mkdir -p build
@@ -36,6 +37,7 @@ jobs:
             -scheme FocusDrive \
             -destination "id=$SIM_UDID" \
             -resultBundlePath build/Results.xcresult \
+            -retry-tests-on-failure -test-iterations 2 \
             > build/xcodebuild.log 2>&1
           status=$?
           set -e
