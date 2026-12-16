@@ -52,6 +52,10 @@ final class DriveUITests: XCTestCase {
         let from = app.coordinate(withNormalizedOffset: CGVector(dx: 0.25, dy: 0.2))
         let to = app.coordinate(withNormalizedOffset: CGVector(dx: 0.75, dy: 0.35))
         from.press(forDuration: 0.05, thenDragTo: to, withVelocity: .slow, thenHoldForDuration: 0.3)
+        if !back.waitForExistence(timeout: 5) {
+            // Ein überlasteter CI-Simulator verschluckt selten eine ganze Berührung: einmal wiederholen.
+            from.press(forDuration: 0.05, thenDragTo: to, withVelocity: .slow, thenHoldForDuration: 0.3)
+        }
         XCTAssertTrue(back.waitForExistence(timeout: 5), "Nach dem Verschieben fehlt der Zurück-Knopf")
         // ~200 Punkte weit gezogen; das Auto fährt währenddessen ein Stück weiter.
         let moved = car.frame

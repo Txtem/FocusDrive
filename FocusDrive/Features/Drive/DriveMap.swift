@@ -123,6 +123,8 @@ final class DriveMapController: NSObject, MKMapViewDelegate, UIGestureRecognizer
         carAnnotationView.frame = carAnnotationImage.bounds
         carAnnotationView.addSubview(carAnnotationImage)
         carAnnotationView.annotation = carAnnotation
+        // Sonst liest VoiceOver zusätzlich zum Auto eine „Stecknadel“ vor.
+        carAnnotationView.isAccessibilityElement = false
         carAnnotationView.displayPriority = .required
         carAnnotationView.zPriority = .max
         carAnnotation.coordinate = geometry.position(atFraction: 0).coordinate.cl
@@ -188,6 +190,7 @@ final class DriveMapController: NSObject, MKMapViewDelegate, UIGestureRecognizer
         carView.isHidden = !follow
         carAnnotationImage.isHidden = follow
         // Auch für VoiceOver gibt es immer nur ein Auto.
+        carAnnotationView.accessibilityElementsHidden = follow
         carAnnotationImage.isAccessibilityElement = !follow
         carAnnotationImage.accessibilityIdentifier = follow ? nil : "car"
         // In der Gesamtansicht bewegt sich das Auto kaum, da genügen weniger Bilder.
